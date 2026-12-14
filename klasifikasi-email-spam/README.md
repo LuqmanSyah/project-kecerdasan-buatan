@@ -1,6 +1,6 @@
 # Klasifikasi Email Spam Bahasa Indonesia
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LuqmanSyah/project-kecerdasan-buatan/blob/main/Klasifikasi_Email_Spam_NB_SVM.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LuqmanSyah/project-kecerdasan-buatan/blob/main/klasifikasi-email-spam/Klasifikasi_Email_Spam_NB_SVM.ipynb)
 
 Project akhir mata kuliah **Kecerdasan Buatan**: perbandingan **Multinomial Naive Bayes** dan **Support Vector Machine (SVM, kernel linear)** untuk mengklasifikasikan email berbahasa Indonesia menjadi **spam** atau **ham** (bukan spam), dengan fitur **TF-IDF**.
 
@@ -111,7 +111,7 @@ Disarankan memakai **virtual environment (venv)** supaya library project ini tid
 
 ```bash
 git clone https://github.com/LuqmanSyah/project-kecerdasan-buatan.git
-cd project-kecerdasan-buatan
+cd project-kecerdasan-buatan/klasifikasi-email-spam
 ```
 
 **2. Buat virtual environment** (cukup sekali)
@@ -168,10 +168,10 @@ model = joblib.load("models/naive_bayes.pkl")
 model.predict([siapkan_teks("Selamat! Anda memenangkan hadiah, klik tautan ini.")])  # 1 = spam, 0 = ham
 ```
 
-## Struktur Repository
+## Struktur Folder
 
 ```
-.
+klasifikasi-email-spam/
 ├── Klasifikasi_Email_Spam_NB_SVM.ipynb   # notebook eksperimen utama
 ├── app.py                                # aplikasi demo Streamlit
 ├── train.py                              # melatih ulang dan menyimpan model final
