@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# model hasil notebook prediksi keterlambatan (dibuat ulang dengan menjalankan notebook)
+prediksi-keterlambatan-pengiriman/*.pkl
