@@ -6,9 +6,11 @@ Proyek akhir mata kuliah Kecerdasan Buatan ini membandingkan Random Forest dan X
 
 | File | Isi |
 |---|---|
-| [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) | Pengolahan data mentah, training, tuning, evaluasi, dan penyimpanan pipeline |
+| [Feature Engineering](Feature_Engineering.ipynb) | Membuat label dan fitur dari data mentah Olist serta memeriksa ketersediaan fitur saat checkout |
+| [data/dataset_fitur.csv.gz](data/dataset_fitur.csv.gz) | Dataset yang dipakai bersama oleh ketiga notebook pemodelan |
 | [Eksperimen Class Balancing](Eksperimen_Class_Balancing.ipynb) | Perbandingan metode balancing pada validation split waktu |
 | [Eksperimen Feature Selection](Eksperimen_Feature_Selection.ipynb) | Permutation importance dan ablation study pada validation |
+| [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) | Training, tuning, evaluasi, dan penyimpanan pipeline |
 | [fitur.py](fitur.py) | Modul pendukung untuk `train.py` dan `app.py` (Streamlit) |
 | [train.py](train.py) | Training ulang dengan konfigurasi hasil tuning |
 | [app.py](app.py) | Demo prediksi Streamlit |
@@ -112,11 +114,18 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-**Notebook.** Semua notebook berdiri sendiri dan bisa langsung dijalankan di Google Colab atau Jupyter tanpa file `.py` tambahan. Di Colab, klik badge *Open In Colab* dan jalankan semua sel. Untuk Jupyter lokal, pasang paket `notebook` lalu buka notebook yang ingin dijalankan.
+**Notebook.** Jalankan notebook dalam urutan berikut untuk mengulang alur dari data mentah sampai evaluasi.
+
+1. [Feature Engineering](Feature_Engineering.ipynb) membuat `data/dataset_fitur.csv.gz` dari Olist versi 2.
+2. [Eksperimen Class Balancing](Eksperimen_Class_Balancing.ipynb) membandingkan metode balancing.
+3. [Eksperimen Feature Selection](Eksperimen_Feature_Selection.ipynb) membandingkan subset fitur.
+4. [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) melatih dan mengevaluasi model dengan konfigurasi terpilih.
+
+Ketiga notebook pemodelan terlebih dahulu mencari `data/dataset_fitur.csv.gz` di direktori kerja. Sebagai cadangan, notebook memakai salinan di GitHub setelah berkas tersebut tersedia di branch `main`. Di Colab, klik badge *Open In Colab*. Untuk memakai hasil yang baru dibuat di sesi Colab lain, salin berkas tersebut ke folder `data/` pada sesi yang menjalankan notebook pemodelan. Untuk Jupyter lokal, jalankan dari direktori proyek ini.
 
 ```bash
 python -m pip install notebook
-jupyter notebook Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb
+jupyter notebook Feature_Engineering.ipynb
 ```
 
 **Training ulang.** Skrip mengunduh dataset Olist versi 2 lewat KaggleHub dan membuat ulang empat artefak dalam folder `models/`.
