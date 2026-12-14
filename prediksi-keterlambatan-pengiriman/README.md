@@ -6,7 +6,33 @@ Project mata kuliah **Kecerdasan Buatan**: perbandingan **Random Forest** dan **
 
 Prediksi dilakukan **saat pesanan dibuat**, jadi model hanya memakai informasi yang sudah tersedia pada saat itu.
 
-Seluruh eksperimen ada di notebook [Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb): EDA, pembuatan label, feature engineering, training, evaluasi, tuning, analisis fitur, dan analisis kesalahan.
+Project ini terdiri dari dua bagian:
+
+- **Notebook** ([Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb)): seluruh eksperimen, mulai dari EDA, pembuatan label, feature engineering, training, evaluasi, tuning, analisis fitur, hingga analisis kesalahan.
+- **Aplikasi demo** ([app.py](app.py)): aplikasi web Streamlit untuk mencoba model XGBoost pada pesanan baru.
+
+## Demo Aplikasi
+
+Isi data pesanan saat checkout (negara bagian penjual dan pembeli, kategori produk, jumlah barang, harga, ongkir, berat, volume atau dimensi, metode bayar, cicilan, tanggal dan jam beli, serta estimasi hari yang dijanjikan), lalu aplikasi menampilkan:
+
+- **skor risiko** (probabilitas keluaran model) dan **threshold** 0,641, beserta label **berpotensi terlambat** atau **tepat waktu**,
+- **23 fitur** yang dikirim ke model, sehingga perhitungan fitur turunan bisa diperiksa,
+- **kinerja model** pada data testing (split acak dan split waktu) dan **keterbatasannya** di sidebar.
+
+Beberapa fitur dihitung otomatis: jarak penjual ke pembeli (dari titik tengah negara bagian), beda negara bagian, rasio ongkir, bulan, hari, dan jam. Fitur yang sulit diketahui pengguna ada di bagian *Pengaturan lanjutan* dengan nilai awal median data training atau nilai untuk penjual baru: jumlah pesanan Olist 7 hari terakhir, riwayat pesanan dan rasio terlambat penjual, batas kirim penjual, jumlah penjual, dan jumlah metode bayar.
+
+Dua tombol contoh mengisi form dengan dua pesanan dari langkah 24 notebook:
+
+| Contoh | Skor risiko | Prediksi |
+|---|---|---|
+| SP → SP, jarak dekat (25 km, Juni) | 18,4% | tepat waktu |
+| SP → MA, bulan November (2.300 km, Black Friday) | 90,5% | berpotensi terlambat |
+
+Aplikasi hanya memakai **XGBoost**. Kinerjanya setara Random Forest (F1-score 0,350 vs 0,352), tetapi file modelnya sekitar 1,1 MB, sedangkan Random Forest sekitar 119 MB.
+
+> Skor risiko bukan peluang terlambat yang sebenarnya. Kelas terlambat diberi bobot lebih besar saat training (`scale_pos_weight`), sehingga skornya lebih tinggi dari peluang aslinya. Gunakan skor ini untuk membandingkan pesanan. Karena fitur `bulan` dan `volume_pesanan_7_hari` sangat berpengaruh (lihat [Split berdasarkan waktu](#split-berdasarkan-waktu)), skor untuk tanggal di luar 2016–2018 hanya ilustrasi.
+
+Langkah menjalankannya ada di bagian [Cara Menjalankan → Aplikasi demo](#aplikasi-demo).
 
 ## Dataset
 
@@ -163,6 +189,8 @@ Keterbatasan lain: hanya pesanan berstatus *delivered* yang bisa diberi label, s
 
 ## Cara Menjalankan
 
+### Notebook
+
 **Google Colab (disarankan):** klik badge *Open in Colab* di atas, lalu jalankan semua sel (*Runtime → Run all*). Dataset diunduh otomatis lewat `kagglehub` tanpa perlu akun Kaggle, dan tidak membutuhkan GPU. Seluruh notebook selesai dalam beberapa menit.
 
 **Lokal:**
@@ -172,28 +200,112 @@ pip install kagglehub xgboost scikit-learn pandas numpy matplotlib joblib jupyte
 jupyter notebook Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb
 ```
 
-Langkah terakhir notebook menyimpan dua file model: `model_rf_keterlambatan.pkl` dan `model_xgb_keterlambatan.pkl`. File model **tidak disimpan di repository** (ukuran model Random Forest sekitar 119 MB, melebihi batas GitHub), jadi jalankan notebook untuk membuatnya. Pickle sebaiknya dimuat dengan versi scikit-learn dan XGBoost yang sama dengan saat model dilatih. Setiap file berisi pipeline (one-hot encoding + model), threshold, dan daftar fitur:
+Langkah terakhir notebook menyimpan dua file model: `model_rf_keterlambatan.pkl` dan `model_xgb_keterlambatan.pkl`. Kedua file ini **tidak disimpan di repository** (ukuran model Random Forest sekitar 119 MB, melebihi batas GitHub), jadi jalankan notebook untuk membuatnya. Aplikasi demo tidak memakai file ini, melainkan model di folder [models/](models/) hasil `train.py`.
+
+### Aplikasi demo
+
+Disarankan memakai **virtual environment (venv)** supaya library project ini tidak tercampur dengan library Python lain di komputer. Sudah diuji dengan Python 3.12.
+
+**1. Clone repository**
+
+```bash
+git clone https://github.com/LuqmanSyah/project-kecerdasan-buatan.git
+cd project-kecerdasan-buatan/prediksi-keterlambatan-pengiriman
+```
+
+**2. Buat virtual environment** (cukup sekali)
+
+```bash
+python -m venv .venv
+```
+
+Di Linux/macOS, jika perintah `python` tidak ditemukan, gunakan `python3`.
+
+**3. Aktifkan virtual environment** (setiap kali membuka terminal baru)
+
+| Sistem operasi | Perintah |
+|---|---|
+| Linux / macOS | `source .venv/bin/activate` |
+| Windows (Command Prompt) | `.venv\Scripts\activate.bat` |
+| Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
+
+Jika berhasil, muncul tulisan `(.venv)` di awal baris terminal.
+
+> Di PowerShell, jika muncul error *running scripts is disabled*, jalankan dulu `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, lalu ulangi perintah aktivasi.
+
+**4. Install library** (cukup sekali)
+
+```bash
+pip install -r requirements.txt
+```
+
+**5. Jalankan aplikasi**
+
+```bash
+streamlit run app.py
+```
+
+Aplikasi terbuka otomatis di browser, atau buka http://localhost:8501. Tekan `Ctrl+C` di terminal untuk menghentikannya, dan ketik `deactivate` untuk keluar dari virtual environment.
+
+Model yang sudah dilatih tersedia di folder [models/](models/), jadi aplikasi bisa langsung dijalankan. Untuk melatih ulang model (dataset diunduh otomatis dari Kaggle), jalankan perintah berikut dengan venv dalam keadaan aktif:
+
+```bash
+python train.py
+```
+
+`train.py` memakai langkah dan parameter yang sama dengan model XGBoost final di notebook: label dan 23 fitur (langkah 5–7), split 80:20 berstratifikasi dengan `random_state=42`, `max_depth=6`, dan threshold dengan F1-score tertinggi pada prediksi *out-of-fold* 3-fold data training. Prosesnya sekitar 1 menit. Hasilnya identik dengan run Colab sampai 4 desimal:
+
+| | Threshold | Accuracy | Precision | Recall | F1-score | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|---|---|
+| Notebook (Colab, Python 3.13) | 0,641 | 0,8800 | 0,2764 | 0,4767 | 0,3499 | 0,7995 | 0,3082 |
+| `train.py` (lokal, Python 3.12) | 0,641 | 0,8800 | 0,2764 | 0,4767 | 0,3499 | 0,7995 | 0,3082 |
+
+`train.py` juga mengulang eksperimen split berdasarkan waktu (langkah 22) supaya angka keterbatasan di aplikasi berasal dari model yang sama. Hasilnya juga identik dengan notebook: ROC-AUC 0,6267 dan PR-AUC 0,0513.
+
+## Memakai Model di Kode Lain
+
+[models/model_xgb.pkl](models/model_xgb.pkl) berisi pipeline (one-hot encoding + XGBoost), threshold, dan daftar fitur, dengan format yang sama seperti file `.pkl` dari notebook. Fitur pesanan baru bisa disusun dengan `susun_pesanan()` dari [fitur.py](fitur.py), yang menghitung fitur turunan dengan rumus yang sama seperti data training:
 
 ```python
 import joblib
+from fitur import susun_pesanan
 
-simpan = joblib.load("model_xgb_keterlambatan.pkl")
+simpan = joblib.load("models/model_xgb.pkl")
 
-prob = simpan["pipeline"].predict_proba(pesanan_baru[simpan["fitur"]])[:, 1]
-terlambat = prob >= simpan["threshold"]
+pesanan = susun_pesanan(
+    negara_bagian_penjual="SP", negara_bagian_pembeli="MA", kategori_produk="furniture_decor",
+    jarak_km=2300, jumlah_barang=2, jumlah_penjual=1, harga_total=350.0, ongkir_total=85.0,
+    berat_total_kg=12.0, volume_total_liter=60.0, metode_bayar="boleto", jumlah_metode_bayar=1,
+    cicilan=1, waktu_beli="2017-11-24 21:00", estimasi_hari=20, batas_kirim_hari=6,
+    volume_pesanan_7_hari=2800, riwayat_pesanan_penjual=15, riwayat_terlambat_penjual=0.15,
+)
+
+prob = simpan["pipeline"].predict_proba(pesanan)[:, 1]  # 0,905
+terlambat = prob >= simpan["threshold"]                 # True
 ```
+
+File `.pkl` sebaiknya dimuat dengan versi scikit-learn dan XGBoost yang sama dengan saat model dilatih (lihat [requirements.txt](requirements.txt)).
 
 ## Struktur Folder
 
 ```
 prediksi-keterlambatan-pengiriman/
 ├── Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb   # notebook eksperimen utama
-├── README.md
+├── app.py                          # aplikasi demo Streamlit
+├── train.py                        # melatih ulang dan menyimpan model XGBoost final
+├── fitur.py                        # label, fitur, dan model (dipakai app.py dan train.py)
+├── models/
+│   ├── model_xgb.pkl               # pipeline, threshold, dan daftar fitur
+│   ├── metrik.json                 # hasil evaluasi pada data testing (split acak dan waktu)
+│   └── referensi.json              # pilihan input, koordinat negara bagian, dan nilai default untuk app.py
 ├── images/                         # grafik dari notebook untuk README
-├── model_rf_keterlambatan.pkl    # dibuat oleh notebook, tidak di-commit
-└── model_xgb_keterlambatan.pkl   # dibuat oleh notebook, tidak di-commit
+├── Presentasi_Prediksi_Keterlambatan_Pengiriman.pptx
+├── requirements.txt
+├── README.md
+├── model_rf_keterlambatan.pkl      # dibuat oleh notebook, tidak di-commit
+└── model_xgb_keterlambatan.pkl     # dibuat oleh notebook, tidak di-commit
 ```
 
 ## Teknologi
 
-Python, scikit-learn, XGBoost, pandas, NumPy, Matplotlib, kagglehub.
+Python, scikit-learn, XGBoost, pandas, NumPy, Matplotlib, Streamlit, Altair, kagglehub.

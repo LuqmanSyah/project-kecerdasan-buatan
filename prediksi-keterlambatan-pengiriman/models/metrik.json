@@ -1,0 +1,34 @@
+{
+  "model": "XGBoost",
+  "max_depth": 6,
+  "threshold": 0.6406,
+  "f1_out_of_fold": 0.3501,
+  "jumlah_train": 77176,
+  "jumlah_test": 19294,
+  "persen_terlambat": 6.77,
+  "split_acak": {
+    "accuracy": 0.88,
+    "precision": 0.2764,
+    "recall": 0.4767,
+    "f1": 0.3499,
+    "roc_auc": 0.7995,
+    "pr_auc": 0.3082
+  },
+  "split_waktu": {
+    "accuracy": 0.8364,
+    "precision": 0.0571,
+    "recall": 0.2374,
+    "f1": 0.092,
+    "roc_auc": 0.6267,
+    "pr_auc": 0.0513,
+    "periode_train": "2016-09-15 s/d 2018-05-26",
+    "periode_test": "2018-05-26 s/d 2018-08-29",
+    "persen_terlambat_test": 3.49
+  },
+  "versi": {
+    "python": "3.12.16",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "numpy": "2.5.5"
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "koordinat_negara_bagian": {
+    "AC": [
+      -9.962046,
+      -67.830638
+    ],
+    "AL": [
+      -9.636922,
+      -35.754056
+    ],
+    "AM": [
+      -3.089704,
+      -60.011998
+    ],
+    "AP": [
+      0.031212,
+      -51.074329
+    ],
+    "BA": [
+      -12.95634,
+      -38.957697
+    ],
+    "CE": [
+      -3.789734,
+      -38.585162
+    ],
+    "DF": [
+      -15.817696,
+      -47.939322
+    ],
+    "ES": [
+      -20.294495,
+      -40.320774
+    ],
+    "GO": [
+      -16.682929,
+      -49.265681
+    ],
+    "MA": [
+      -3.288063,
+      -44.298288
+    ],
+    "MG": [
+      -19.921038,
+      -43.979357
+    ],
+    "MS": [
+      -20.482335,
+      -54.614251
+    ],
+    "MT": [
+      -15.244604,
+      -56.039189
+    ],
+    "PA": [
+      -1.462892,
+      -48.484245
+    ],
+    "PB": [
+      -7.12508,
+      -35.488833
+    ],
+    "PE": [
+      -8.081545,
+      -34.953491
+    ],
+    "PI": [
+      -5.09947,
+      -42.763117
+    ],
+    "PR": [
+      -25.384074,
+      -50.618203
+    ],
+    "RJ": [
+      -22.874478,
+      -43.242058
+    ],
+    "RN": [
+      -5.835384,
+      -35.263537
+    ],
+    "RO": [
+      -10.431416,
+      -63.021605
+    ],
+    "RR": [
+      2.823026,
+      -60.698431
+    ],
+    "RS": [
+      -29.795338,
+      -51.249344
+    ],
+    "SC": [
+      -27.09925,
+      -49.035058
+    ],
+    "SE": [
+      -10.927161,
+      -37.071372
+    ],
+    "SP": [
+      -23.525004,
+      -46.68772
+    ],
+    "TO": [
+      -10.181896,
+      -48.326965
+    ]
+  },
+  "negara_bagian_pembeli": [
+    "AC",
+    "AL",
+    "AM",
+    "AP",
+    "BA",
+    "CE",
+    "DF",
+    "ES",
+    "GO",
+    "MA",
+    "MG",
+    "MS",
+    "MT",
+    "PA",
+    "PB",
+    "PE",
+    "PI",
+    "PR",
+    "RJ",
+    "RN",
+    "RO",
+    "RR",
+    "RS",
+    "SC",
+    "SE",
+    "SP",
+    "TO"
+  ],
+  "negara_bagian_penjual": [
+    "AM",
+    "BA",
+    "CE",
+    "DF",
+    "ES",
+    "GO",
+    "MA",
+    "MG",
+    "MS",
+    "MT",
+    "PA",
+    "PB",
+    "PE",
+    "PI",
+    "PR",
+    "RJ",
+    "RN",
+    "RO",
+    "RS",
+    "SC",
+    "SE",
+    "SP"
+  ],
+  "kategori_produk": [
+    "agro_industry_and_commerce",
+    "air_conditioning",
+    "art",
+    "arts_and_craftmanship",
+    "audio",
+    "auto",
+    "baby",
+    "bed_bath_table",
+    "books_general_interest",
+    "books_imported",
+    "books_technical",
+    "cds_dvds_musicals",
+    "christmas_supplies",
+    "cine_photo",
+    "computers",
+    "computers_accessories",
+    "consoles_games",
+    "construction_tools_construction",
+    "construction_tools_lights",
+    "construction_tools_safety",
+    "cool_stuff",
+    "costruction_tools_garden",
+    "costruction_tools_tools",
+    "diapers_and_hygiene",
+    "drinks",
+    "dvds_blu_ray",
+    "electronics",
+    "fashio_female_clothing",
+    "fashion_bags_accessories",
+    "fashion_childrens_clothes",
+    "fashion_male_clothing",
+    "fashion_shoes",
+    "fashion_sport",
+    "fashion_underwear_beach",
+    "fixed_telephony",
+    "flowers",
+    "food",
+    "food_drink",
+    "furniture_bedroom",
+    "furniture_decor",
+    "furniture_living_room",
+    "furniture_mattress_and_upholstery",
+    "garden_tools",
+    "health_beauty",
+    "home_appliances",
+    "home_appliances_2",
+    "home_comfort_2",
+    "home_confort",
+    "home_construction",
+    "housewares",
+    "industry_commerce_and_business",
+    "kitchen_dining_laundry_garden_furniture",
+    "la_cuisine",
+    "luggage_accessories",
+    "market_place",
+    "music",
+    "musical_instruments",
+    "office_furniture",
+    "party_supplies",
+    "perfumery",
+    "pet_shop",
+    "security_and_services",
+    "signaling_and_security",
+    "small_appliances",
+    "small_appliances_home_oven_and_coffee",
+    "sports_leisure",
+    "stationery",
+    "tablets_printing_image",
+    "telephony",
+    "toys",
+    "unknown",
+    "watches_gifts"
+  ],
+  "metode_bayar": [
+    "credit_card",
+    "boleto",
+    "voucher",
+    "debit_card",
+    "not_defined"
+  ],
+  "nilai_default": {
+    "harga_total": 86.25,
+    "ongkir_total": 17.16,
+    "berat_total_kg": 0.75,
+    "volume_total_liter": 7.26,
+    "estimasi_hari": 24,
+    "batas_kirim_hari": 6.01,
+    "volume_pesanan_7_hari": 1477
+  }
+}
