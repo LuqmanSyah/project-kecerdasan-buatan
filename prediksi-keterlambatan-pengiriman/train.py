@@ -1,17 +1,4 @@
-"""Melatih ulang model XGBoost final dari notebook dan menyimpannya ke folder models/.
-
-Langkah dan parameter sama dengan notebook: label dan 23 fitur (langkah 5-7),
-split 80:20 berstratifikasi dengan random_state=42 (langkah 10), XGBoost dengan
-max_depth=6 (langkah 12 dan 18), dan threshold dengan F1-score tertinggi pada
-prediksi out-of-fold 3-fold data training (langkah 19). Hasil evaluasinya
-sama dengan baris "XGBoost (sesudah tuning)" di langkah 20, dengan sedikit
-selisih yang mungkin muncul karena versi library berbeda.
-
-Random Forest tidak dilatih ulang: kinerjanya setara, tetapi file modelnya
-sekitar 119 MB.
-
-Jalankan:  python train.py
-"""
+"""Latih ulang konfigurasi terpilih di notebook utama dengan python train.py."""
 
 import json
 import platform
@@ -20,142 +7,201 @@ from pathlib import Path
 import joblib
 import kagglehub
 import numpy as np
+import pandas as pd
 import sklearn
 import xgboost
+from sklearn.dummy import DummyClassifier
 from sklearn.metrics import (
-    accuracy_score,
-    average_precision_score,
-    f1_score,
-    precision_score,
-    recall_score,
-    roc_auc_score,
+    accuracy_score, average_precision_score, confusion_matrix,
+    f1_score, precision_score, recall_score, roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 
-from fitur import FITUR, bangun_dataset, buat_xgb, cari_threshold, muat_tabel
+from fitur import (
+    FITUR_FINAL, bagi_acak, bagi_waktu, bangun_dataset, buat_model_final,
+    cari_threshold, koordinat_median, muat_tabel, undersampling,
+)
 
-MAX_DEPTH_TERBAIK = 6
+MODEL_FINAL = "XGBoost"
+PARAMETER_TUNING = {
+    "Random Forest": {"min_samples_leaf": 20},
+    "XGBoost": {"max_depth": 3},
+}
+BALANCING = {
+    "Random Forest": "Random Undersampling 1:1",
+    "XGBoost": "Class Weighting",
+}
+STRATEGI_DUMMY = {
+    "Dummy most_frequent": "most_frequent",
+    "Dummy stratified": "stratified",
+}
 FOLDER_MODEL = Path(__file__).parent / "models"
 
 
-def hitung_metrik(y_asli, y_prediksi, probabilitas):
+def hitung_metrik(y_asli, probabilitas, threshold):
+    prediksi = (probabilitas >= threshold).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_asli, prediksi, labels=[0, 1]).ravel()
+
     return {
-        "accuracy": accuracy_score(y_asli, y_prediksi),
-        "precision": precision_score(y_asli, y_prediksi, pos_label=1, zero_division=0),
-        "recall": recall_score(y_asli, y_prediksi, pos_label=1, zero_division=0),
-        "f1": f1_score(y_asli, y_prediksi, pos_label=1, zero_division=0),
+        "threshold": float(threshold),
+        "accuracy": accuracy_score(y_asli, prediksi),
+        "precision": precision_score(y_asli, prediksi, zero_division=0),
+        "recall": recall_score(y_asli, prediksi, zero_division=0),
+        "f1": f1_score(y_asli, prediksi, zero_division=0),
         "roc_auc": roc_auc_score(y_asli, probabilitas),
-        "pr_auc": average_precision_score(y_asli, probabilitas),
+        "ap": average_precision_score(y_asli, probabilitas),
+        "tn": int(tn),
+        "fp": int(fp),
+        "fn": int(fn),
+        "tp": int(tp),
     }
 
 
-def bulatkan(metrik):
-    return {k: round(float(v), 4) for k, v in metrik.items()}
+def latih_model(data_train):
+    X_train, y_train = data_train[FITUR_FINAL], data_train["terlambat"]
+    X_under, y_under = undersampling(X_train, y_train)
+    bobot_positif = (y_train == 0).sum() / (y_train == 1).sum()
+
+    model = {
+        "Random Forest": buat_model_final(
+            "Random Forest", **PARAMETER_TUNING["Random Forest"]
+        ).fit(X_under, y_under),
+        "XGBoost": buat_model_final(
+            "XGBoost", bobot_positif=bobot_positif, **PARAMETER_TUNING["XGBoost"]
+        ).fit(X_train, y_train),
+    }
+    for nama, strategi in STRATEGI_DUMMY.items():
+        model[nama] = DummyClassifier(strategy=strategi, random_state=42).fit(X_train, y_train)
+
+    return model
+
+
+def evaluasi_split(model, data_val, data_test):
+    X_val, y_val = data_val[FITUR_FINAL], data_val["terlambat"]
+    X_test, y_test = data_test[FITUR_FINAL], data_test["terlambat"]
+    hasil_val, hasil_test = {}, {}
+
+    for nama, pipeline in model.items():
+        prob_val = pipeline.predict_proba(X_val)[:, 1]
+        threshold = 0.5 if nama in STRATEGI_DUMMY else cari_threshold(y_val, prob_val)[0]
+        hasil_val[nama] = hitung_metrik(y_val, prob_val, threshold)
+
+        prob_test = pipeline.predict_proba(X_test)[:, 1]
+        hasil_test[nama] = hitung_metrik(y_test, prob_test, threshold)
+
+    return hasil_val, hasil_test
+
+
+def ringkas_split(data_split):
+    ringkasan = {}
+    for nama, data in zip(["training", "validation", "testing"], data_split):
+        waktu = data["order_purchase_timestamp"]
+        ringkasan[nama] = {
+            "tanggal_awal": str(waktu.min().date()),
+            "tanggal_akhir": str(waktu.max().date()),
+            "jumlah_pesanan": len(data),
+            "persen_terlambat": float(data["terlambat"].mean() * 100),
+        }
+    return ringkasan
 
 
 def buat_referensi(df_train, koord_state):
-    """Pilihan input dan nilai default untuk app.py, diambil dari data training."""
-    median = df_train.median(numeric_only=True)
-
+    """Pilihan kategori dan median numerik dari training split waktu."""
+    median = df_train[FITUR_FINAL].median(numeric_only=True)
     return {
         "koordinat_negara_bagian": {
-            state: [round(float(baris["geolocation_lat"]), 6), round(float(baris["geolocation_lng"]), 6)]
+            state: [float(baris["geolocation_lat"]), float(baris["geolocation_lng"])]
             for state, baris in koord_state.iterrows()
         },
-        "negara_bagian_pembeli": sorted(df_train["negara_bagian_pembeli"].unique()),
-        "negara_bagian_penjual": sorted(df_train["negara_bagian_penjual"].unique()),
-        "kategori_produk": sorted(df_train["kategori_produk"].unique()),
+        "negara_bagian_pembeli": sorted(df_train["negara_bagian_pembeli"].dropna().unique()),
+        "negara_bagian_penjual": sorted(df_train["negara_bagian_penjual"].dropna().unique()),
+        "kategori_produk": sorted(df_train["kategori_produk"].dropna().unique()),
         "metode_bayar": df_train["metode_bayar"].value_counts().index.tolist(),
-        "nilai_default": {
-            "harga_total": round(float(median["harga_total"]), 2),
-            "ongkir_total": round(float(median["ongkir_total"]), 2),
-            "berat_total_kg": round(float(median["berat_total_kg"]), 2),
-            "volume_total_liter": round(float(median["volume_total_liter"]), 2),
-            "estimasi_hari": int(median["estimasi_hari"]),
-            "batas_kirim_hari": round(float(median["batas_kirim_hari"]), 2),
-            "volume_pesanan_7_hari": int(median["volume_pesanan_7_hari"]),
-        },
+        "nilai_default": {kolom: float(nilai) for kolom, nilai in median.items()},
     }
 
 
 def main():
-    print("Memuat dataset...")
-    path = kagglehub.dataset_download("olistbr/brazilian-ecommerce")
-    df, koord_state = bangun_dataset(muat_tabel(path))
+    path = kagglehub.dataset_download("olistbr/brazilian-ecommerce/versions/2")
+    tabel = muat_tabel(path)
+    df, koord_state = bangun_dataset(tabel)
+    print(f"Jumlah pesanan {len(df)} ({df['terlambat'].mean():.2%} terlambat)")
 
-    X = df[FITUR]
-    y = df["terlambat"]
-    print(f"Jumlah pesanan: {len(df)} ({y.mean():.2%} terlambat)")
+    split_waktu = bagi_waktu(df)
+    train_waktu, val_waktu, test_waktu = split_waktu
+    print("Melatih model split waktu")
+    model_waktu = latih_model(train_waktu)
+    hasil_val, hasil_waktu = evaluasi_split(model_waktu, val_waktu, test_waktu)
+    threshold_final = hasil_val[MODEL_FINAL]["threshold"]
 
-    # langkah 10: split acak 80:20
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
-    )
-
-    bobot_positif = (y_train == 0).sum() / (y_train == 1).sum()
-
-    # langkah 19: threshold dari prediksi out-of-fold data training
-    print("Mencari threshold (3-fold out-of-fold)...")
-    skf3 = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
-    prob_oof = cross_val_predict(
-        buat_xgb(bobot_positif, MAX_DEPTH_TERBAIK), X_train, y_train, cv=skf3, method="predict_proba"
-    )[:, 1]
-    threshold, f1_oof = cari_threshold(y_train, prob_oof)
-    print(f"Threshold: {threshold:.3f} (F1 out-of-fold {f1_oof:.4f})")
-
-    # langkah 20: model final
-    print("Melatih model final...")
-    model = buat_xgb(bobot_positif, MAX_DEPTH_TERBAIK).fit(X_train, y_train)
-    prob_test = model.predict_proba(X_test)[:, 1]
-    metrik_acak = hitung_metrik(y_test, (prob_test >= threshold).astype(int), prob_test)
-
-    # langkah 22: split berdasarkan waktu (df sudah urut waktu beli)
-    print("Menguji split berdasarkan waktu...")
-    batas = int(len(df) * 0.8)
-    model_waktu = buat_xgb(bobot_positif, MAX_DEPTH_TERBAIK).fit(X.iloc[:batas], y.iloc[:batas])
-    prob_waktu = model_waktu.predict_proba(X.iloc[batas:])[:, 1]
-    metrik_waktu = hitung_metrik(y.iloc[batas:], (prob_waktu >= threshold).astype(int), prob_waktu)
+    split_acak = bagi_acak(df)
+    train_acak, val_acak, test_acak = split_acak
+    print("Melatih model pembanding split acak")
+    model_acak = latih_model(train_acak)
+    _, hasil_acak = evaluasi_split(model_acak, val_acak, test_acak)
 
     FOLDER_MODEL.mkdir(exist_ok=True)
+    joblib.dump({
+        "pipeline": model_waktu[MODEL_FINAL],
+        "threshold": threshold_final,
+        "fitur": FITUR_FINAL,
+        "model": MODEL_FINAL,
+    }, FOLDER_MODEL / "model_final.pkl")
 
-    # format sama dengan file .pkl dari notebook
-    joblib.dump(
-        {"pipeline": model, "threshold": float(threshold), "fitur": FITUR},
-        FOLDER_MODEL / "model_xgb.pkl",
-    )
-
-    waktu = df["order_purchase_timestamp"]
+    nama_model = list(PARAMETER_TUNING)
+    parameter_model = {
+        "Random Forest": ["n_estimators", "min_samples_leaf", "random_state", "n_jobs"],
+        "XGBoost": [
+            "n_estimators", "learning_rate", "max_depth", "subsample", "colsample_bytree",
+            "scale_pos_weight", "random_state", "n_jobs",
+        ],
+    }
     metrik = {
-        "model": "XGBoost",
-        "max_depth": MAX_DEPTH_TERBAIK,
-        "threshold": round(float(threshold), 4),
-        "f1_out_of_fold": round(float(f1_oof), 4),
-        "jumlah_train": len(X_train),
-        "jumlah_test": len(X_test),
-        "persen_terlambat": round(float(y.mean()) * 100, 2),
-        "split_acak": bulatkan(metrik_acak),
-        "split_waktu": {
-            **bulatkan(metrik_waktu),
-            "periode_train": f"{waktu.iloc[0].date()} s/d {waktu.iloc[batas - 1].date()}",
-            "periode_test": f"{waktu.iloc[batas].date()} s/d {waktu.iloc[-1].date()}",
-            "persen_terlambat_test": round(float(y.iloc[batas:].mean()) * 100, 2),
+        "model": MODEL_FINAL,
+        "hyperparameter": {
+            nama: {k: model_waktu[nama].named_steps["model"].get_params()[k] for k in parameter_model[nama]}
+            for nama in nama_model
+        },
+        "balancing": BALANCING,
+        "fitur": FITUR_FINAL,
+        "threshold": threshold_final,
+        "subset": {"waktu": ringkas_split(split_waktu), "acak": ringkas_split(split_acak)},
+        "validation": {nama: hasil_val[nama] for nama in nama_model},
+        "split_waktu": {nama: hasil_waktu[nama] for nama in nama_model},
+        "split_acak": {nama: hasil_acak[nama] for nama in nama_model},
+        "dummy": {
+            "validation": {nama: hasil_val[nama] for nama in STRATEGI_DUMMY},
+            "split_waktu": {nama: hasil_waktu[nama] for nama in STRATEGI_DUMMY},
+            "split_acak": {nama: hasil_acak[nama] for nama in STRATEGI_DUMMY},
         },
         "versi": {
             "python": platform.python_version(),
             "scikit-learn": sklearn.__version__,
             "xgboost": xgboost.__version__,
             "numpy": np.__version__,
+            "pandas": pd.__version__,
+            "joblib": joblib.__version__,
         },
     }
-    (FOLDER_MODEL / "metrik.json").write_text(json.dumps(metrik, indent=2) + "\n")
+    (FOLDER_MODEL / "metrik.json").write_text(json.dumps(metrik, indent=2) + "\n", encoding="utf-8")
 
-    referensi = buat_referensi(df.loc[X_train.index], koord_state)
-    (FOLDER_MODEL / "referensi.json").write_text(json.dumps(referensi, indent=2, ensure_ascii=False) + "\n")
+    referensi = buat_referensi(train_waktu, koord_state)
+    (FOLDER_MODEL / "referensi.json").write_text(json.dumps(referensi, indent=2) + "\n", encoding="utf-8")
 
-    print()
-    print("Data testing split acak :", bulatkan(metrik_acak))
-    print("Data testing split waktu:", bulatkan(metrik_waktu))
-    print(f"Model tersimpan di folder {FOLDER_MODEL.name}/")
+    koord_zip, _ = koordinat_median(tabel["geolocation"])
+    koord_zip = koord_zip.rename_axis("prefix").rename(columns={
+        "geolocation_lat": "lat",
+        "geolocation_lng": "lng",
+    })
+    koord_zip.index = koord_zip.index.map("{:05d}".format)
+    koord_zip.to_csv(FOLDER_MODEL / "koordinat_kode_pos.csv")
+
+    for judul, hasil in [
+        ("Validation split waktu", hasil_val),
+        ("Testing split waktu", hasil_waktu),
+        ("Testing split acak", hasil_acak),
+    ]:
+        print(judul)
+        print(pd.DataFrame(hasil).T.round(4).to_string())
 
 
 if __name__ == "__main__":

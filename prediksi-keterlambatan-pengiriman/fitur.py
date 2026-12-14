@@ -1,8 +1,7 @@
-"""Pembuatan label, fitur, dan model, sama persis dengan yang dipakai di notebook.
+"""Pembuatan label, fitur, pembagian data, dan komponen model.
 
-Dipakai bersama oleh train.py dan app.py supaya pesanan yang diprediksi
-punya fitur yang dihitung dengan cara yang sama seperti data training.
-Nomor langkah di komentar merujuk ke notebook.
+Dataset lengkap digunakan kedua notebook eksperimen. Training final dan
+aplikasi memakai FITUR_FINAL dengan definisi fitur yang sama.
 """
 
 import glob
@@ -11,7 +10,10 @@ import os
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.impute import SimpleImputer
 from sklearn.metrics import precision_recall_curve
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from xgboost import XGBClassifier
@@ -54,6 +56,12 @@ FITUR_KATEGORI = [
 ]
 
 FITUR = FITUR_NUMERIK + FITUR_KATEGORI
+
+FITUR_FINAL = [
+    "jarak_km", "beda_negara_bagian", "jumlah_barang", "jumlah_penjual",
+    "berat_total_kg", "volume_total_liter", "ongkir_total", "estimasi_hari",
+    "negara_bagian_pembeli", "negara_bagian_penjual",
+]
 
 KOLOM_TANGGAL = [
     "order_purchase_timestamp",
@@ -193,8 +201,7 @@ def rasio_terlambat_penjual(jumlah_terlambat, jumlah_pesanan):
 def bangun_dataset(tabel):
     """Satu baris per pesanan delivered, berisi label `terlambat` dan 23 fitur.
 
-    Mengembalikan (df, koord_state). df sudah diurutkan berdasarkan waktu
-    pembelian, sama seperti di akhir langkah 7 notebook.
+    Mengembalikan (df, koord_state). df sudah diurutkan berdasarkan waktu pembelian.
     """
     orders = tabel["orders"]
     items = tabel["items"]
@@ -257,17 +264,21 @@ def bangun_dataset(tabel):
     barang["beda_negara_bagian"] = (barang["seller_state"] != barang["customer_state"]).astype(int)
 
     # ringkas barang menjadi satu baris per pesanan
-    agregat = barang.groupby("order_id").agg(
+    per_pesanan = barang.groupby("order_id")
+    agregat = per_pesanan.agg(
         jumlah_barang=("order_item_id", "size"),
         jumlah_penjual=("seller_id", "nunique"),
         harga_total=("price", "sum"),
         ongkir_total=("freight_value", "sum"),
-        berat_total_kg=("berat_kg", "sum"),
-        volume_total_liter=("volume_liter", "sum"),
         jarak_km=("jarak_km", "max"),
         beda_negara_bagian=("beda_negara_bagian", "max"),
         batas_kirim=("shipping_limit_date", "min"),
     )
+    ukuran = per_pesanan[["berat_kg", "volume_liter"]].sum(min_count=1).rename(columns={
+        "berat_kg": "berat_total_kg",
+        "volume_liter": "volume_total_liter",
+    })
+    agregat = agregat.join(ukuran)
 
     # kategori dan penjual utama diambil dari barang termahal
     utama = (
@@ -295,7 +306,7 @@ def bangun_dataset(tabel):
     )
 
     ringkas_bayar = payments.groupby("order_id").agg(
-        jumlah_metode_bayar=("payment_sequential", "size"),
+        jumlah_metode_bayar=("payment_type", "nunique"),
         cicilan=("payment_installments", "max"),
     )
 
@@ -330,25 +341,83 @@ def hitung_rasio_ongkir(ongkir_total, harga_total):
 
 
 # ---------------------------------------------------------------------------
+# Pembagian data
+# ---------------------------------------------------------------------------
+
+def bagi_waktu(df, porsi_train=0.6, porsi_val=0.2):
+    """Split kronologis 60/20/20 untuk data yang sudah urut waktu pembelian.
+
+    Training hanya berisi pesanan yang sudah sampai sebelum validation dimulai.
+    """
+    batas_train = int(len(df) * porsi_train)
+    batas_val = int(len(df) * (porsi_train + porsi_val))
+
+    data_train = df.iloc[:batas_train]
+    data_val = df.iloc[batas_train:batas_val]
+    data_test = df.iloc[batas_val:]
+
+    awal_val = data_val["order_purchase_timestamp"].iloc[0]
+    data_train = data_train[data_train["order_delivered_customer_date"] < awal_val]
+
+    return data_train, data_val, data_test
+
+
+def bagi_acak(df, porsi_val=0.2, porsi_test=0.2, random_state=42):
+    """Split acak berstratifikasi 60/20/20 (pembanding)."""
+    data_train_val, data_test = train_test_split(
+        df,
+        test_size=porsi_test,
+        random_state=random_state,
+        stratify=df["terlambat"],
+    )
+    data_train, data_val = train_test_split(
+        data_train_val,
+        test_size=porsi_val / (1 - porsi_test),
+        random_state=random_state,
+        stratify=data_train_val["terlambat"],
+    )
+
+    return data_train, data_val, data_test
+
+
+# ---------------------------------------------------------------------------
 # Model (langkah 11, 12, dan 19)
 # ---------------------------------------------------------------------------
 
-def buat_preprocessor():
+def buat_preprocessor(fitur=FITUR):
+    """Siapkan encoding kategori dan imputasi median untuk fitur yang dipilih."""
+    kategori = [kolom for kolom in fitur if kolom in FITUR_KATEGORI]
+    numerik = [kolom for kolom in fitur if kolom in FITUR_NUMERIK]
+
     return ColumnTransformer(
-        [(
-            "kategori",
-            OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=100, sparse_output=False),
-            FITUR_KATEGORI,
-        )],
-        remainder="passthrough",
+        [
+            (
+                "kategori",
+                OneHotEncoder(
+                    handle_unknown="infrequent_if_exist",
+                    min_frequency=100,
+                    sparse_output=False,
+                ),
+                kategori,
+            ),
+            ("numerik", SimpleImputer(strategy="median"), numerik),
+        ],
+        remainder="drop",
         verbose_feature_names_out=False,
     )
 
 
-def buat_xgb(bobot_positif, max_depth=6):
-    return Pipeline([
-        ("pre", buat_preprocessor()),
-        ("model", XGBClassifier(
+def buat_model_final(nama_model, *, min_samples_leaf=1, max_depth=6, bobot_positif=1):
+    """Pipeline 10 fitur dengan konfigurasi model dari notebook utama."""
+    if nama_model == "Random Forest":
+        model = RandomForestClassifier(
+            n_estimators=200,
+            min_samples_leaf=min_samples_leaf,
+            random_state=42,
+            n_jobs=-1,
+        )
+    elif nama_model == "XGBoost":
+        model = XGBClassifier(
             n_estimators=300,
             learning_rate=0.05,
             max_depth=max_depth,
@@ -357,8 +426,25 @@ def buat_xgb(bobot_positif, max_depth=6):
             scale_pos_weight=bobot_positif,
             n_jobs=-1,
             random_state=42,
-        )),
+        )
+    else:
+        raise ValueError(f"Model tidak dikenal: {nama_model}")
+
+    return Pipeline([
+        ("pre", buat_preprocessor(FITUR_FINAL)),
+        ("model", model),
     ])
+
+
+def undersampling(X, y, random_state=42):
+    minoritas = y[y == 1]
+    mayoritas = y[y == 0].sample(
+        n=len(minoritas),
+        random_state=random_state
+    )
+
+    y_baru = pd.concat([mayoritas, minoritas]).sample(frac=1, random_state=random_state)
+    return X.loc[y_baru.index], y_baru
 
 
 def cari_threshold(y_asli, probabilitas):
@@ -377,13 +463,15 @@ def cari_threshold(y_asli, probabilitas):
 # Pesanan baru (dipakai app.py)
 # ---------------------------------------------------------------------------
 
-def jarak_antar_negara_bagian(asal, tujuan, koordinat):
-    """Jarak haversine (km) antara titik tengah dua negara bagian.
-
-    `koordinat` berbentuk {"SP": [lat, lng], ...}.
-    """
-    lat1, lng1 = koordinat[asal]
-    lat2, lng2 = koordinat[tujuan]
+def jarak_kode_pos(zip_penjual, state_penjual, zip_pembeli, state_pembeli, koord_zip, koord_state):
+    """Jarak garis lurus memakai median prefix atau median negara bagian."""
+    lokasi = pd.DataFrame({
+        "prefix": [int(prefix) if prefix else None for prefix in (zip_penjual, zip_pembeli)],
+        "state": [state_penjual, state_pembeli],
+    })
+    lokasi = tambah_koordinat(lokasi, "prefix", "state", "lokasi", koord_zip, koord_state)
+    lat1, lat2 = lokasi["lokasi_lat"]
+    lng1, lng2 = lokasi["lokasi_lng"]
     return float(haversine_km(lat1, lng1, lat2, lng2))
 
 
@@ -391,55 +479,30 @@ def susun_pesanan(
     *,
     negara_bagian_penjual,
     negara_bagian_pembeli,
-    kategori_produk,
     jarak_km,
     jumlah_barang,
     jumlah_penjual,
-    harga_total,
     ongkir_total,
     berat_total_kg,
     volume_total_liter,
-    metode_bayar,
-    jumlah_metode_bayar,
-    cicilan,
-    waktu_beli,
     estimasi_hari,
-    batas_kirim_hari,
-    volume_pesanan_7_hari,
-    riwayat_pesanan_penjual,
-    riwayat_terlambat_penjual,
+    beda_negara_bagian=None,
 ):
-    """Satu baris DataFrame berisi 23 fitur dengan urutan FITUR.
-
-    Fitur turunan (beda negara bagian, rasio ongkir, bulan, hari, jam)
-    dihitung dengan rumus yang sama seperti di bangun_dataset().
-    """
-    waktu_beli = pd.Timestamp(waktu_beli)
+    """Susun FITUR_FINAL. Untuk beberapa penjual, masukkan beda wilayah agregat."""
+    if beda_negara_bagian is None:
+        beda_negara_bagian = negara_bagian_penjual != negara_bagian_pembeli
 
     baris = {
         "jarak_km": jarak_km,
-        "beda_negara_bagian": int(negara_bagian_penjual != negara_bagian_pembeli),
+        "beda_negara_bagian": int(beda_negara_bagian),
         "jumlah_barang": jumlah_barang,
         "jumlah_penjual": jumlah_penjual,
-        "harga_total": harga_total,
         "ongkir_total": ongkir_total,
-        "rasio_ongkir": float(hitung_rasio_ongkir(ongkir_total, harga_total)),
         "berat_total_kg": berat_total_kg,
         "volume_total_liter": volume_total_liter,
-        "jumlah_metode_bayar": jumlah_metode_bayar,
-        "cicilan": cicilan,
         "estimasi_hari": estimasi_hari,
-        "batas_kirim_hari": batas_kirim_hari,
-        "bulan": waktu_beli.month,
-        "hari_dalam_minggu": waktu_beli.dayofweek,
-        "jam": waktu_beli.hour,
-        "volume_pesanan_7_hari": volume_pesanan_7_hari,
-        "riwayat_pesanan_penjual": riwayat_pesanan_penjual,
-        "riwayat_terlambat_penjual": riwayat_terlambat_penjual,
         "negara_bagian_pembeli": negara_bagian_pembeli,
         "negara_bagian_penjual": negara_bagian_penjual,
-        "kategori_produk": kategori_produk,
-        "metode_bayar": metode_bayar,
     }
 
-    return pd.DataFrame([baris])[FITUR]
+    return pd.DataFrame([baris], columns=FITUR_FINAL)

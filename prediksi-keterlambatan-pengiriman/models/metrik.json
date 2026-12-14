@@ -1,34 +1,258 @@
 {
   "model": "XGBoost",
-  "max_depth": 6,
-  "threshold": 0.6406,
-  "f1_out_of_fold": 0.3501,
-  "jumlah_train": 77176,
-  "jumlah_test": 19294,
-  "persen_terlambat": 6.77,
-  "split_acak": {
-    "accuracy": 0.88,
-    "precision": 0.2764,
-    "recall": 0.4767,
-    "f1": 0.3499,
-    "roc_auc": 0.7995,
-    "pr_auc": 0.3082
+  "hyperparameter": {
+    "Random Forest": {
+      "n_estimators": 200,
+      "min_samples_leaf": 20,
+      "random_state": 42,
+      "n_jobs": -1
+    },
+    "XGBoost": {
+      "n_estimators": 300,
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "scale_pos_weight": 18.75720014582574,
+      "random_state": 42,
+      "n_jobs": -1
+    }
+  },
+  "balancing": {
+    "Random Forest": "Random Undersampling 1:1",
+    "XGBoost": "Class Weighting"
+  },
+  "fitur": [
+    "jarak_km",
+    "beda_negara_bagian",
+    "jumlah_barang",
+    "jumlah_penjual",
+    "berat_total_kg",
+    "volume_total_liter",
+    "ongkir_total",
+    "estimasi_hari",
+    "negara_bagian_pembeli",
+    "negara_bagian_penjual"
+  ],
+  "threshold": 0.6238820552825928,
+  "subset": {
+    "waktu": {
+      "training": {
+        "tanggal_awal": "2016-09-15",
+        "tanggal_akhir": "2018-03-01",
+        "jumlah_pesanan": 54194,
+        "persen_terlambat": 5.061445916522124
+      },
+      "validation": {
+        "tanggal_awal": "2018-03-03",
+        "tanggal_akhir": "2018-05-26",
+        "jumlah_pesanan": 19294,
+        "persen_terlambat": 9.930548357002177
+      },
+      "testing": {
+        "tanggal_awal": "2018-05-26",
+        "tanggal_akhir": "2018-08-29",
+        "jumlah_pesanan": 19294,
+        "persen_terlambat": 3.493313983621851
+      }
+    },
+    "acak": {
+      "training": {
+        "tanggal_awal": "2016-09-15",
+        "tanggal_akhir": "2018-08-29",
+        "jumlah_pesanan": 57882,
+        "persen_terlambat": 6.7723990186932035
+      },
+      "validation": {
+        "tanggal_awal": "2016-10-03",
+        "tanggal_akhir": "2018-08-29",
+        "jumlah_pesanan": 19294,
+        "persen_terlambat": 6.774126671504095
+      },
+      "testing": {
+        "tanggal_awal": "2016-10-03",
+        "tanggal_akhir": "2018-08-29",
+        "jumlah_pesanan": 19294,
+        "persen_terlambat": 6.774126671504095
+      }
+    }
+  },
+  "validation": {
+    "Random Forest": {
+      "threshold": 0.5986248892411445,
+      "accuracy": 0.8211879340727687,
+      "precision": 0.24552090245520902,
+      "recall": 0.3862212943632568,
+      "f1": 0.3002028397565923,
+      "roc_auc": 0.6807210530147421,
+      "ap": 0.20757324825115864,
+      "tn": 15104,
+      "fp": 2274,
+      "fn": 1176,
+      "tp": 740
+    },
+    "XGBoost": {
+      "threshold": 0.6238820552825928,
+      "accuracy": 0.8132061780864518,
+      "precision": 0.23723536737235368,
+      "recall": 0.3977035490605428,
+      "f1": 0.297191887675507,
+      "roc_auc": 0.7023552773874101,
+      "ap": 0.21672188019955937,
+      "tn": 14928,
+      "fp": 2450,
+      "fn": 1154,
+      "tp": 762
+    }
   },
   "split_waktu": {
-    "accuracy": 0.8364,
-    "precision": 0.0571,
-    "recall": 0.2374,
-    "f1": 0.092,
-    "roc_auc": 0.6267,
-    "pr_auc": 0.0513,
-    "periode_train": "2016-09-15 s/d 2018-05-26",
-    "periode_test": "2018-05-26 s/d 2018-08-29",
-    "persen_terlambat_test": 3.49
+    "Random Forest": {
+      "threshold": 0.5986248892411445,
+      "accuracy": 0.8290142013061055,
+      "precision": 0.045060658578856154,
+      "recall": 0.19287833827893175,
+      "f1": 0.07305422871593144,
+      "roc_auc": 0.6227128466567011,
+      "ap": 0.04668059018165694,
+      "tn": 15865,
+      "fp": 2755,
+      "fn": 544,
+      "tp": 130
+    },
+    "XGBoost": {
+      "threshold": 0.6238820552825928,
+      "accuracy": 0.7730382502332331,
+      "precision": 0.07964601769911504,
+      "recall": 0.5207715133531158,
+      "f1": 0.1381617791773273,
+      "roc_auc": 0.7286525847259098,
+      "ap": 0.07708872223687069,
+      "tn": 14564,
+      "fp": 4056,
+      "fn": 323,
+      "tp": 351
+    }
+  },
+  "split_acak": {
+    "Random Forest": {
+      "threshold": 0.6219627992081085,
+      "accuracy": 0.8329014201306105,
+      "precision": 0.16046758767268862,
+      "recall": 0.34659525631216526,
+      "f1": 0.21937046004842614,
+      "roc_auc": 0.7018726310411469,
+      "ap": 0.14532565987491053,
+      "tn": 15617,
+      "fp": 2370,
+      "fn": 854,
+      "tp": 453
+    },
+    "XGBoost": {
+      "threshold": 0.650476336479187,
+      "accuracy": 0.845858816212294,
+      "precision": 0.17756286266924565,
+      "recall": 0.35118592195868403,
+      "f1": 0.23586844809866392,
+      "roc_auc": 0.7097837471583766,
+      "ap": 0.15881874564431714,
+      "tn": 15861,
+      "fp": 2126,
+      "fn": 848,
+      "tp": 459
+    }
+  },
+  "dummy": {
+    "validation": {
+      "Dummy most_frequent": {
+        "threshold": 0.5,
+        "accuracy": 0.9006945164299782,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "roc_auc": 0.5,
+        "ap": 0.09930548357002177,
+        "tn": 17378,
+        "fp": 0,
+        "fn": 1916,
+        "tp": 0
+      },
+      "Dummy stratified": {
+        "threshold": 0.5,
+        "accuracy": 0.8598528039805121,
+        "precision": 0.09213250517598344,
+        "recall": 0.04645093945720251,
+        "f1": 0.06176266481609993,
+        "roc_auc": 0.4979924164428377,
+        "ap": 0.09897229198491247,
+        "tn": 16501,
+        "fp": 877,
+        "fn": 1827,
+        "tp": 89
+      }
+    },
+    "split_waktu": {
+      "Dummy most_frequent": {
+        "threshold": 0.5,
+        "accuracy": 0.9650668601637815,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "roc_auc": 0.5,
+        "ap": 0.03493313983621851,
+        "tn": 18620,
+        "fp": 0,
+        "fn": 674,
+        "tp": 0
+      },
+      "Dummy stratified": {
+        "threshold": 0.5,
+        "accuracy": 0.9194568259562559,
+        "precision": 0.044513457556935816,
+        "recall": 0.06379821958456973,
+        "f1": 0.0524390243902439,
+        "roc_auc": 0.5071139325634986,
+        "ap": 0.03554434704985478,
+        "tn": 17697,
+        "fp": 923,
+        "fn": 631,
+        "tp": 43
+      }
+    },
+    "split_acak": {
+      "Dummy most_frequent": {
+        "threshold": 0.5,
+        "accuracy": 0.932258733284959,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "roc_auc": 0.5,
+        "ap": 0.06774126671504095,
+        "tn": 17987,
+        "fp": 0,
+        "fn": 1307,
+        "tp": 0
+      },
+      "Dummy stratified": {
+        "threshold": 0.5,
+        "accuracy": 0.8733803254897896,
+        "precision": 0.07164404223227752,
+        "recall": 0.07268553940321347,
+        "f1": 0.07216103304215724,
+        "roc_auc": 0.502123611420626,
+        "ap": 0.06802494205868095,
+        "tn": 16756,
+        "fp": 1231,
+        "fn": 1212,
+        "tp": 95
+      }
+    }
   },
   "versi": {
     "python": "3.12.16",
     "scikit-learn": "1.10.0",
     "xgboost": "3.4.1",
-    "numpy": "2.5.5"
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
   }
 }

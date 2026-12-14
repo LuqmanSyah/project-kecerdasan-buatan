@@ -1,5 +1,5 @@
-# Untuk menjalankan aplikasi (app.py) dan melatih ulang model (train.py).
-# Versi scikit-learn dan xgboost harus sama dengan versi yang dipakai saat menyimpan models/model_xgb.pkl.
+# Dependensi aplikasi, pelatihan ulang, dan notebook lokal.
+# Gunakan versi scikit-learn dan xgboost yang sama untuk memuat model.
 streamlit==1.68.0
 scikit-learn==1.10.0
 xgboost==3.4.1
@@ -8,3 +8,4 @@ numpy==2.5.5
 joblib==1.6.0
 altair==6.4.0
 kagglehub==1.0.3
+matplotlib==3.11.2
