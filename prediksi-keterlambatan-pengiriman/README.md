@@ -12,6 +12,10 @@ Proyek akhir mata kuliah Kecerdasan Buatan ini menguji apakah risiko keterlambat
 6. XGBoost mengungguli Random Forest pada empat jendela validasi bergulir, dengan rata-rata AP 0,2053 dibanding 0,1894. Logistic Regression dengan `alpha=1` dan pembobotan pesanan dengan half-life 3 bulan menjadi kandidat untuk pengembangan berikutnya.
 7. Skor mentah XGBoost perlu dikalibrasi untuk bisa ditafsirkan sebagai peluang. Pada pasangan jendela evaluasi, rata-rata skor mentah mencapai 0,4381, sedangkan proporsi terlambatnya 0,1104.
 
+### Apa yang bisa dan tidak bisa dilihat model
+
+Banyak penyebab keterlambatan baru terjadi setelah pesanan dibuat, misalnya cuaca buruk, kendaraan rusak, kurir terlambat, atau penjual yang lambat mengemas. Data saat checkout tidak memuat kejadian itu, sehingga model tidak memprediksinya. Model membaca kondisi yang sudah terlihat saat checkout. Pada [permutation importance](notebooks/eksperimen/pendukung/Eksperimen_Feature_Selection.ipynb), AP XGBoost di validation paling banyak turun saat jarak penjual terjauh diacak (0,0368), lalu estimasi hari (0,0286), negara bagian pembeli (0,0252), dan ongkir total (0,0174). Angka ini menunjukkan hubungan statistik dan tidak membuktikan sebab-akibat. Lonjakan musiman juga tidak terbaca, misalnya keterlambatan 12,40% pada November 2017 dan 18,96% pada Maret 2018. Karena itu skor model sebaiknya dibaca sebagai tingkat risiko untuk memprioritaskan pemantauan. Skor tinggi tidak berarti pesanan pasti terlambat, dan precision 0,0796 pada testing menunjukkan sebagian besar peringatan tetap tiba tepat waktu.
+
 ## Ringkasan hasil
 
 Model dan threshold dipilih pada validation split waktu. Untuk pembanding split acak, kedua model dilatih ulang dengan hyperparameter yang sama dan threshold dari validation acak. Proporsi terlambat di testing acak adalah 6,7741%.

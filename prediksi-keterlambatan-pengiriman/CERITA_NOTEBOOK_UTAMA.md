@@ -111,6 +111,19 @@ Lift testing waktu dan acak lebih berdekatan daripada AP mentahnya. ROC-AUC XGBo
 
 Untuk melihat apa yang terjadi di dalam periode testing waktu, notebook memakai kembali skor yang sudah dihitung dan mengelompokkannya menurut bulan pembelian. Recall berubah dari 0,0000 pada bagian akhir Mei, ketika ada dua pesanan terlambat, menjadi 0,5827 pada Agustus. Hasil per bulan ini menunjukkan bahwa kemampuan mendeteksi keterlambatan pada threshold yang sama ikut berubah sepanjang periode pengujian.
 
+### Apa yang bisa dan tidak bisa dilihat model
+
+Precision yang rendah dan recall yang berubah per bulan berkaitan dengan batas informasi saat checkout. Sebagian penyebab keterlambatan sudah terlihat ketika pesanan dibuat, sedangkan sebagian lagi baru terjadi di perjalanan.
+
+| Terlihat saat checkout (dipakai model) | Terjadi setelah checkout (tidak terlihat model) |
+|---|---|
+| Jarak penjual terjauh | Cuaca buruk, banjir, jalan tertutup |
+| Estimasi hari yang dijanjikan | Kendaraan rusak atau kurir terlambat |
+| Negara bagian pembeli | Penjual lambat mengemas |
+| Ongkir total | Lonjakan pesanan musiman |
+
+Permutation importance di [eksperimen feature selection](notebooks/eksperimen/pendukung/Eksperimen_Feature_Selection.ipynb) menunjukkan urutan pengaruh fitur di kolom kiri. AP XGBoost di validation turun 0,0368 saat jarak diacak, 0,0286 untuk estimasi hari, 0,0252 untuk negara bagian pembeli, dan 0,0174 untuk ongkir total. Kejadian di kolom kanan tidak tercatat di data checkout. Lonjakan musiman juga tidak terbaca. Keterlambatan mencapai 12,40% pada November 2017 dan 18,96% pada Maret 2018, lalu hanya 1,16% pada Juni 2018. Fitur bulan sudah diuji, tetapi dibuang karena pola bulan dari periode lama tidak membantu memprediksi periode berikutnya. Jadi model memberi tingkat risiko berdasarkan kondisi pesanan, mirip perusahaan asuransi yang tahu profil mana yang lebih berisiko tanpa tahu siapa yang akan mengalami kecelakaan. Skor tinggi berarti pesanan perlu dipantau lebih awal, bukan pasti terlambat.
+
 ## 12. Kesimpulan
 
 XGBoost dipilih karena AP validation-nya paling tinggi. Pada testing waktu, model masih memberi lift di atas tebakan acak dan dapat membantu mengurutkan pesanan untuk diperiksa. Precision 0,0796 dan banyaknya peringatan palsu membatasi penggunaan untuk keputusan otomatis. Skor mentahnya perlu dikalibrasi sebelum dapat ditafsirkan sebagai peluang.
