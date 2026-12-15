@@ -92,7 +92,7 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 | [app.py](app.py) | Demo prediksi Streamlit |
 | [models/](models/) | Model final, metrik, referensi input, dan koordinat prefix kode pos |
 | [requirements.txt](requirements.txt) | Dependensi yang dipakai aplikasi, skrip training, dan notebook |
-| [images/](images/) | Grafik dari output notebook dan `buat_peta.py`, serta satu screenshot Google Maps, untuk dokumentasi |
+| [images/](images/) | Grafik dari output notebook dan `buat_peta.py`, screenshot Google Maps, serta screenshot aplikasi, untuk dokumentasi |
 | [Presentasi](Presentasi_Prediksi_Keterlambatan_Pengiriman.pptx) | Slide presentasi alur, hasil, dan eksperimen proyek |
 
 ## Cara menjalankan
@@ -145,10 +145,16 @@ streamlit run app.py
 
 Masukkan prefix kode pos Brasil atau isi jarak garis lurus secara manual. Jika pesanan memiliki beberapa penjual, masukkan lokasi penjual barang termahal sebagai penjual utama dan isi lokasi penjual lain di pengaturan lanjutan agar aplikasi memakai jarak terjauh.
 
+Saat jarak dihitung dari prefix, aplikasi menampilkan peta lokasi penjual dan pembeli dengan garis tebal ke penjual terjauh. Garis itu adalah jarak garis lurus (Haversine) yang dipakai model, sehingga jarak jalan biasanya lebih panjang.
+
 | Contoh aplikasi | Prefix penjual → pembeli | Jarak | Skor risiko | Prediksi |
 |---|---|---:|---:|---|
 | SP → SP | `01310` → `04029` | 4,60 km | 40,8% | Tepat waktu |
 | SP → MA | `01310` → `65010` | 2.352,51 km | 84,0% | Berpotensi terlambat |
+
+| Contoh SP → MA | Pesanan dua penjual (SP dan RS) ke MA |
+|---|---|
+| ![Peta rute dan hasil prediksi contoh SP → MA](images/app_peta_sp_ma.png) | ![Peta rute pesanan dua penjual, garis tebal ke penjual RS yang terjauh](images/app_peta_multi_penjual.png) |
 
 ## Lampiran: hasil eksperimen
 

@@ -4,14 +4,16 @@ Jalankan dengan streamlit run app.py.
 """
 
 import json
+from math import cos, log2, radians
 from pathlib import Path
 
 import altair as alt
 import joblib
 import pandas as pd
+import pydeck as pdk
 import streamlit as st
 
-from fitur import jarak_kode_pos, susun_pesanan
+from fitur import haversine_km, jarak_kode_pos, susun_pesanan, tambah_koordinat
 
 FOLDER_MODEL = Path(__file__).parent / "models"
 
@@ -88,6 +90,96 @@ def isi_contoh(nilai):
 
 def kosongkan_prefix(kunci):
     st.session_state[kunci] = ""
+
+
+def titik_lokasi(prefix, wilayah):
+    kode = int(prefix) if prefix else None
+    lokasi = pd.DataFrame({"prefix": [kode], "state": [wilayah]})
+    lokasi = tambah_koordinat(lokasi, "prefix", "state", "lokasi", koord_zip, koord_state)
+    sumber = "prefix kode pos" if kode in koord_zip.index else "median negara bagian"
+    return lokasi.at[0, "lokasi_lat"], lokasi.at[0, "lokasi_lng"], sumber
+
+
+def tampilkan_peta(asal_penjual, zip_pembeli, pembeli):
+    lokasi_penjual = [titik_lokasi(prefix, wilayah) for prefix, wilayah in asal_penjual]
+    lokasi_pembeli = titik_lokasi(zip_pembeli, pembeli)
+    if any(pd.isna(lat) or pd.isna(lng) for lat, lng, _ in [*lokasi_penjual, lokasi_pembeli]):
+        st.info("Peta tidak dapat ditampilkan karena koordinat lokasi tidak ditemukan.")
+        return
+
+    lat_pembeli, lng_pembeli, sumber = lokasi_pembeli
+    posisi_pembeli = [lng_pembeli, lat_pembeli]
+    titik = [{
+        "posisi": posisi_pembeli,
+        "warna": [220, 38, 38],
+        "keterangan": f"Pembeli\nPrefix {zip_pembeli or '–'} · {pembeli}\nKoordinat: {sumber}",
+    }]
+    rute = []
+    for nomor, ((prefix, wilayah), (lat, lng, sumber)) in enumerate(
+        zip(asal_penjual, lokasi_penjual), start=1,
+    ):
+        peran = "Penjual utama" if nomor == 1 else f"Penjual {nomor}"
+        posisi = [lng, lat]
+        jarak_rute = float(haversine_km(lat, lng, lat_pembeli, lng_pembeli))
+        jarak_teks = f"{angka(jarak_rute)} km"
+        titik.append({
+            "posisi": posisi,
+            "warna": [0, 104, 201] if nomor == 1 else [232, 110, 0],
+            "keterangan": f"{peran}\nPrefix {prefix or '–'} · {wilayah}\n"
+            f"Koordinat: {sumber}\nJarak ke pembeli: {jarak_teks}",
+        })
+        rute.append({
+            "asal": posisi,
+            "tujuan": posisi_pembeli,
+            "warna": [128, 128, 128],
+            "lebar": 1,
+            "jarak_km": jarak_rute,
+            "keterangan": f"{peran} → pembeli: {jarak_teks}",
+        })
+
+    rute_terjauh = max(rute, key=lambda baris: baris["jarak_km"])
+    rute_terjauh.update(warna=[209, 58, 27], lebar=5)
+    rute.sort(key=lambda baris: baris["lebar"])
+
+    semua_lng, semua_lat = zip(*(baris["posisi"] for baris in titik))
+    lat_tengah = (min(semua_lat) + max(semua_lat)) / 2
+    lng_tengah = (min(semua_lng) + max(semua_lng)) / 2
+    rentang = max(
+        max(semua_lat) - min(semua_lat),
+        (max(semua_lng) - min(semua_lng)) * cos(radians(lat_tengah)),
+    )
+    zoom = log2(360 / rentang) - 1 if rentang else 12
+    deck = pdk.Deck(
+        layers=[
+            pdk.Layer(
+                "LineLayer", rute, get_source_position="asal", get_target_position="tujuan",
+                get_color="warna", get_width="lebar", width_units=pdk.types.String("pixels"),
+                pickable=True,
+            ),
+            pdk.Layer(
+                "ScatterplotLayer", titik, get_position="posisi", get_fill_color="warna",
+                get_radius=7, radius_units=pdk.types.String("pixels"), stroked=True,
+                get_line_color=[255, 255, 255],
+                line_width_min_pixels=1, pickable=True,
+            ),
+        ],
+        initial_view_state=pdk.ViewState(
+            latitude=lat_tengah, longitude=lng_tengah, zoom=max(2, min(12, zoom)),
+        ),
+        map_provider="carto",
+        map_style=pdk.map_styles.CARTO_LIGHT,
+        tooltip={"text": "{keterangan}"},
+    )
+    st.pydeck_chart(deck, height=380, width="stretch")
+    st.caption(
+        ":blue[●] Penjual utama · :orange[●] Penjual lain · :red[●] Pembeli · "
+        "garis tebal = penjual terjauh (dipakai model)"
+    )
+    st.caption(
+        "Garis menunjukkan jarak garis lurus (Haversine) yang dipakai model. "
+        "Jarak jalan biasanya lebih panjang. Untuk São Paulo → São Luís, "
+        "jarak garis lurusnya 2.352,51 km dan rute mobil Google Maps 2.941 km."
+    )
 
 
 def tampilkan_hasil(skor, pesanan):
@@ -262,6 +354,12 @@ if jarak_manual or prefix_valid:
     st.caption(f"Jarak yang dipakai **{angka(jarak)} km** ({sumber}).")
 else:
     st.warning("Prefix kode pos harus berisi 5 digit angka atau dikosongkan.")
+
+if jarak_manual:
+    st.caption("Peta tidak ditampilkan karena jarak diisi sendiri.")
+elif prefix_valid:
+    st.subheader("Peta rute")
+    tampilkan_peta(asal_penjual, zip_pembeli, pembeli)
 
 if st.button("Prediksi", type="primary", width="stretch", disabled=not (jarak_manual or prefix_valid)):
     if jumlah_penjual > jumlah_barang:
