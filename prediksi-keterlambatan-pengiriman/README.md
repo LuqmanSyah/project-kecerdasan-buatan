@@ -2,6 +2,8 @@
 
 Proyek akhir mata kuliah Kecerdasan Buatan ini menguji apakah risiko keterlambatan bisa dinilai saat checkout dan membandingkan Random Forest dengan XGBoost. Analisis memakai 96.470 pesanan terkirim dengan tanggal lengkap dari [Brazilian E-Commerce Public Dataset by Olist, versi 2](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce/versions/2), yang mencatat transaksi di Brasil pada 2016–2018. XGBoost terpilih dan dapat membantu mengurutkan pesanan untuk diperiksa, dengan jumlah peringatan palsu yang masih tinggi.
 
+Jika istilah di proyek ini masih asing, lihat [Glosarium](GLOSARIUM.md).
+
 ## Kesimpulan akhir
 
 1. XGBoost dengan `max_depth=3`, class weighting, dan 10 fitur logistik terpilih untuk aplikasi. AP validation split waktu mencapai 0,2167, dibanding 0,2076 untuk Random Forest. Threshold 0,6239 dipilih dari F1 tertinggi XGBoost pada validation.
@@ -78,6 +80,7 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 | [CERITA_NOTEBOOK_UTAMA.md](CERITA_NOTEBOOK_UTAMA.md) | Alur training, tuning, evaluasi, dan penyimpanan model |
 | [NASKAH_PRESENTASI.md](NASKAH_PRESENTASI.md) | Naskah lisan untuk setiap slide presentasi, sekitar 20 menit |
 | [Kartu ringkas eksperimen](KARTU_EKSPERIMEN.md) | Ringkasan satu kartu per eksperimen untuk belajar dan persiapan presentasi |
+| [GLOSARIUM.md](GLOSARIUM.md) | Penjelasan istilah yang dipakai di dokumentasi, presentasi, dan aplikasi |
 | [Eksperimen Class Balancing](notebooks/eksperimen/pendukung/Eksperimen_Class_Balancing.ipynb) | Perbandingan metode balancing pada validation split waktu |
 | [Eksperimen Feature Selection](notebooks/eksperimen/pendukung/Eksperimen_Feature_Selection.ipynb) | Permutation importance dan ablation study pada validation |
 | [Eksperimen Feature Extraction](notebooks/eksperimen/pendukung/Eksperimen_Feature_Extraction.ipynb) | PCA dan fitur turunan (rute dan fisik) dibandingkan dengan 10 fitur logistik |
