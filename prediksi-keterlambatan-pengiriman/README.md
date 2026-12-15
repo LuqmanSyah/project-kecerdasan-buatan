@@ -24,6 +24,7 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 | [app.py](app.py) | Demo prediksi Streamlit |
 | [models/](models/) | Model final, metrik, referensi input, dan koordinat prefix kode pos |
 | [requirements.txt](requirements.txt) | Dependensi yang dipakai aplikasi, skrip training, dan notebook |
+| [Presentasi](Presentasi_Prediksi_Keterlambatan_Pengiriman.pptx) | Slide presentasi alur, hasil, dan eksperimen proyek |
 
 ## Data dan preprocessing
 
@@ -170,7 +171,7 @@ python -m pip install -r requirements.txt
 9. [Eksperimen Target Alternatif](notebooks/eksperimen/lanjutan/Eksperimen_Target_Alternatif.ipynb) membandingkan definisi target.
 10. [Eksperimen Model Lain](notebooks/eksperimen/lanjutan/Eksperimen_Model_Lain.ipynb) membandingkan model dan konfigurasi tambahan. Notebook ini memerlukan LightGBM dan CatBoost dari `requirements.txt`.
 
-Notebook pemodelan terlebih dahulu mencari `data/dataset_fitur.csv.gz` di direktori kerja dan folder di atasnya, sehingga notebook di `notebooks/` memakai folder `data/` proyek. Sebagai cadangan, notebook memakai salinan di GitHub setelah berkas tersebut tersedia di branch `main`. Di Colab, klik badge *Open In Colab*. Untuk memakai hasil yang baru dibuat di sesi Colab lain, salin berkas tersebut ke folder `data/` pada sesi yang menjalankan notebook pemodelan. Untuk Jupyter lokal, jalankan dari direktori proyek ini. Feature Engineering menyimpan dataset ke `data/` dan notebook utama menyimpan model ke `models/` di folder proyek.
+Notebook pemodelan terlebih dahulu mencari `data/dataset_fitur.csv.gz` di direktori kerja dan folder di atasnya, sehingga notebook di `notebooks/` memakai folder `data/` proyek. Sebagai cadangan, notebook mengambil salinan dari branch `main` di GitHub. Di Colab, klik badge *Open In Colab*. Untuk memakai hasil yang baru dibuat di sesi Colab lain, salin berkas tersebut ke folder `data/` pada sesi yang menjalankan notebook pemodelan. Untuk Jupyter lokal, jalankan dari direktori proyek ini. Feature Engineering menyimpan dataset ke `data/` dan notebook utama menyimpan model ke `models/` di folder proyek.
 
 ```bash
 python -m pip install notebook
