@@ -156,6 +156,10 @@ Dalam pencarian kelompok, kami belum menemukan dataset terbuka berisi email spam
 
 Tujuan uji ini adalah mengukur kemampuan model yang sudah dilatih pada email saat menerima pesan Indonesia asli dari domain lain. Melatih ulang dengan data Indonesia asli adalah langkah berikutnya yang saya usulkan di kesimpulan.
 
+**Jika ditanya: Kenapa SMS promo operator dihitung sebagai spam?**
+
+Saya mengikuti label dari dataset aslinya. Dataset ini membagi SMS menjadi normal, penipuan, dan promo, lalu penipuan dan promo saya gabung sebagai pesan yang tidak diinginkan, sama seperti email promosi di dataset utama yang berlabel spam. Pilihan ini juga tidak mengubah kesimpulan. Naive Bayes menandai 93,7% SMS promo sebagai spam, jadi promo bukan sumber masalah. Kesalahan terbesar ada di SMS normal: 315 dari 568 ditandai spam.
+
 ---
 
 ## Penutup
