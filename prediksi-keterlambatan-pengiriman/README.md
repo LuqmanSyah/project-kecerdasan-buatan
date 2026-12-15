@@ -11,6 +11,7 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 | [Feature Engineering](notebooks/Feature_Engineering.ipynb) | Membuat label dan fitur dari data mentah Olist serta memeriksa ketersediaan fitur saat checkout |
 | [data/dataset_fitur.csv.gz](data/dataset_fitur.csv.gz) | Dataset yang dipakai bersama oleh notebook pemodelan |
 | [Notebook utama](notebooks/Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) | Training, tuning, evaluasi, dan penyimpanan pipeline |
+| [Kartu ringkas eksperimen](KARTU_EKSPERIMEN.md) | Ringkasan satu kartu per eksperimen untuk belajar dan persiapan presentasi |
 | [Eksperimen Class Balancing](notebooks/eksperimen/pendukung/Eksperimen_Class_Balancing.ipynb) | Perbandingan metode balancing pada validation split waktu |
 | [Eksperimen Feature Selection](notebooks/eksperimen/pendukung/Eksperimen_Feature_Selection.ipynb) | Permutation importance dan ablation study pada validation |
 | [Eksperimen Feature Extraction](notebooks/eksperimen/pendukung/Eksperimen_Feature_Extraction.ipynb) | PCA dan fitur turunan (rute dan fisik) dibandingkan dengan 10 fitur logistik |
