@@ -52,7 +52,7 @@ Data dibagi menjadi 80% training (2.096) dan 20% testing (524) dengan stratifika
 8. **Eksperimen tambahan**: pengaruh stemming dan bigram.
 9. **Analisis**: kesalahan prediksi dan kata yang paling berpengaruh.
 10. **Prediksi email baru dan penyimpanan model** (`.pkl`).
-11. **Uji generalisasi** pada SMS Indonesia asli dengan model final.
+11. **Uji generalisasi dan analisis penyebab** penurunan akurasi pada SMS Indonesia asli.
 
 ## Hasil Utama
 
@@ -102,7 +102,26 @@ Kedua model final yang dilatih pada email terjemahan Enron diuji tanpa pelatihan
 | Multinomial Naive Bayes | 0,6760 | 0,6223 | 0,9042 | 0,7372 |
 | SVM Linear | 0,5604 | 0,5349 | 0,9617 | 0,6874 |
 
-Kedua model menangkap sebagian besar spam, tetapi keliru menandai banyak SMS normal sebagai spam. Dalam uji lintas domain ini, pengaruh ciri khas ham pada korpus Enron sulit dipisahkan dari pengaruh perbedaan format dan bahasa antara email dan SMS.
+Kedua model menangkap sebagian besar spam, tetapi keliru menandai banyak SMS normal sebagai spam.
+
+**Uji pemotongan email.** Pesan pada data testing email (median 145 kata) dipotong sebelum prapemrosesan, lalu diuji dengan kedua model final. Pada potongan 10 kata, Naive Bayes menandai 11 dari 250 email ham sebagai spam, dibanding 315 dari 568 SMS normal.
+
+| Panjang email | Accuracy Naive Bayes | Accuracy SVM |
+|---|---|---|
+| 10 kata | 0,9408 | 0,9256 |
+| 15 kata | 0,9523 | 0,9408 |
+| 20 kata | 0,9637 | 0,9504 |
+| 50 kata | 0,9847 | 0,9828 |
+| Utuh | 0,9924 | 0,9828 |
+
+**Pembanding in-domain.** Kedua metode dilatih dan diuji pada SMS dengan 5-fold stratified cross-validation. Parameter `alpha` dan `C` tetap memakai nilai dari model email, dan TF-IDF dilatih ulang pada setiap fold. Hasil dilaporkan sebagai rata-rata ± standar deviasi.
+
+| Model | Accuracy | F1-score |
+|---|---|---|
+| Multinomial Naive Bayes | 0,9343 ± 0,0146 | 0,9379 ± 0,0130 |
+| SVM Linear | 0,9632 ± 0,0137 | 0,9632 ± 0,0139 |
+
+Panjang pesan hanya menjelaskan sebagian kecil penurunan akurasi. Ketika dilatih pada SMS, kedua metode mencapai akurasi 93–96%, yang menunjukkan bahwa perbedaan domain data latih merupakan faktor utama dalam uji ini.
 
 Dataset karya Rahmi & Wibisono (2016) tersedia sebagai [Dataset SMS Spam Bahasa Indonesia](https://raw.githubusercontent.com/nadyatyandra/IndonesianSMSSpamDetector/main/dataset/dataset_sms_spam_v1.csv).
 
@@ -176,13 +195,19 @@ python train.py
 
 ### Hitung ulang metrik SMS
 
-Jalankan perintah berikut dari folder aplikasi dengan venv aktif. Skrip ini mengunduh dataset SMS dan membutuhkan koneksi internet.
+Jalankan perintah berikut dari folder aplikasi dengan venv aktif. Secara bawaan, skrip memuat SMS dari GitHub dan mengambil dataset email lewat KaggleHub.
 
 ```bash
 python evaluasi_sms.py
 ```
 
-Hasilnya tersimpan di `models/metrik_sms.json`. Jika CSV sudah tersedia secara lokal, jalankan `python evaluasi_sms.py path/ke/dataset_sms_spam_v1.csv` atau atur variabel lingkungan `SMS_DATASET_PATH` untuk memakai CSV lokal di penjelajah aplikasi.
+Jika kedua CSV tersedia secara lokal, jalankan:
+
+```bash
+python evaluasi_sms.py path/ke/dataset_sms_spam_v1.csv --email-csv path/ke/email_spam_indo.csv
+```
+
+Hasilnya tersimpan di `models/metrik_sms.json`. Path CSV email juga bisa diberikan melalui variabel lingkungan `EMAIL_DATASET_PATH`. Untuk memakai CSV SMS lokal di penjelajah aplikasi, atur `SMS_DATASET_PATH` sebelum menjalankan Streamlit.
 
 ## Memakai Model di Kode Lain
 

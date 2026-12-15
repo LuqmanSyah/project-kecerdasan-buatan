@@ -14,11 +14,12 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from evaluasi_sms import JENIS_SMS, URL_SMS, muat_dataset
+from evaluasi_sms import JENIS_SMS, PANJANG_EMAIL, URL_SMS, muat_dataset
 from preprocessing import siapkan_teks
 
 FOLDER_MODEL = Path(__file__).parent / "models"
 NAMA_MODEL = {"naive_bayes": "Multinomial Naive Bayes", "svm": "SVM (Linear)"}
+WARNA_MODEL = ["#a6293a", "#5b6b82"]
 LABEL_METRIK = {"accuracy": "Accuracy", "precision": "Precision", "recall": "Recall", "f1": "F1-score"}
 
 CONTOH_EMAIL = {
@@ -208,7 +209,7 @@ def tampilkan_grafik_sms(metrik_sms):
             ),
             color=alt.Color(
                 "Model:N",
-                scale=alt.Scale(domain=list(NAMA_MODEL.values()), range=["#a6293a", "#5b6b82"]),
+                scale=alt.Scale(domain=list(NAMA_MODEL.values()), range=WARNA_MODEL),
                 legend=alt.Legend(orient="top", title=None),
             ),
             tooltip=["Jenis SMS", "Model", alt.Tooltip("Proporsi:Q", title="Ditandai spam", format=".1%")],
@@ -219,9 +220,89 @@ def tampilkan_grafik_sms(metrik_sms):
     st.write(
         "Kedua model masih menangkap sebagian besar SMS penipuan dan promo, tetapi banyak "
         "SMS normal ikut ditandai spam. Hasil ini sejalan dengan dugaan bahwa model mengenali "
-        "ham dari ciri khas email Enron. Perbedaan format dan bahasa antara email dan SMS "
-        "juga memengaruhi hasil, sehingga pengaruh kedua faktor sulit dipisahkan."
+        "ham dari ciri khas email Enron. SMS juga jauh lebih pendek daripada email, "
+        "sehingga bagian di bawah ini menguji kedua kemungkinan tersebut."
     )
+
+
+def tampilkan_uji_panjang(metrik_sms):
+    st.markdown("**Uji panjang pesan**")
+    st.write(
+        "Kedua model diuji pada email yang dipotong sebelum prapemrosesan, "
+        "dengan akurasi pada SMS asli sebagai pembanding (garis putus-putus)."
+    )
+    per_panjang = metrik_sms["pemotongan_email"]["per_panjang"]
+    panjang = {
+        "utuh" if n is None else str(n): "Utuh" if n is None else f"{n} kata"
+        for n in PANJANG_EMAIL
+    }
+    akurasi_email = pd.DataFrame([
+        {
+            "Panjang": judul, "Urutan": urutan, "Model": label,
+            "Accuracy": per_panjang[kunci][nama]["accuracy"],
+        }
+        for urutan, (kunci, judul) in enumerate(panjang.items())
+        for nama, label in NAMA_MODEL.items()
+    ])
+    akurasi_sms = pd.DataFrame([
+        {"Model": label, "Accuracy": metrik_sms[nama]["accuracy"]}
+        for nama, label in NAMA_MODEL.items()
+    ])
+    warna = alt.Color(
+        "Model:N",
+        scale=alt.Scale(domain=list(NAMA_MODEL.values()), range=WARNA_MODEL),
+        legend=alt.Legend(orient="top", title=None),
+    )
+    y = alt.Y("Accuracy:Q", axis=alt.Axis(format=".0%"), scale=alt.Scale(zero=False))
+    tooltip = ["Model", alt.Tooltip("Accuracy:Q", format=".4f")]
+    garis = (
+        alt.Chart(akurasi_email)
+        .mark_line(point=True)
+        .encode(
+            x=alt.X(
+                "Panjang:O", sort=list(panjang.values()), axis=alt.Axis(labelAngle=0),
+                title="Panjang email testing",
+            ),
+            y=y,
+            color=warna,
+            order=alt.Order("Urutan:Q"),
+            tooltip=["Panjang", *tooltip],
+        )
+    )
+    pembanding = alt.Chart(akurasi_sms).mark_rule(strokeDash=[4, 4]).encode(
+        y=y, color=warna, tooltip=tooltip,
+    )
+    st.altair_chart((garis + pembanding).properties(height=240), width="stretch")
+
+    email_nb = per_panjang["10"]["naive_bayes"]
+    salah_sms = metrik_sms["naive_bayes"]["confusion_matrix"][0][1]
+    jumlah_ham_sms = metrik_sms["jumlah"]["ham"]
+    st.write(
+        f"Pada potongan 10 kata, Naive Bayes hanya menandai {email_nb['ham_dikira_spam']} dari "
+        f"{email_nb['jumlah_ham']} email ham sebagai spam, dibanding {salah_sms} dari "
+        f"{jumlah_ham_sms} SMS normal. Selisih ini menunjukkan bahwa panjang pesan "
+        "hanya berperan kecil dalam penurunan akurasi pada SMS."
+    )
+
+
+def tampilkan_pembanding_in_domain(metrik_sms):
+    st.markdown("**Pembanding in-domain**")
+    baris = []
+    for nama, label in NAMA_MODEL.items():
+        for metrik in ("accuracy", "f1"):
+            cv = metrik_sms["in_domain"][nama][metrik]
+            baris.append({
+                "Model": label,
+                "Metrik": LABEL_METRIK[metrik],
+                "Dilatih email → diuji SMS": f"{metrik_sms[nama][metrik]:.4f}",
+                "Dilatih SMS 5-fold CV": f"{cv['mean']:.4f} ± {cv['std']:.4f}",
+            })
+    st.dataframe(pd.DataFrame(baris), hide_index=True, width="stretch")
+    st.write(
+        "Kedua metode mampu mengklasifikasikan SMS dengan akurasi tinggi ketika dilatih pada SMS, "
+        "dan SVM unggul. Hasil ini menunjukkan bahwa data latih email membatasi kinerja pada SMS."
+    )
+    st.caption("Parameter alpha dan C memakai nilai dari model email tanpa tuning ulang.")
 
 
 def tampilkan_penjelajah_sms(model):
@@ -267,6 +348,10 @@ def tampilkan_tab_sms(model, metrik, metrik_sms):
     )
     tampilkan_perbandingan(metrik, metrik_sms, jumlah_sms)
     tampilkan_grafik_sms(metrik_sms)
+    if "pemotongan_email" in metrik_sms and "in_domain" in metrik_sms:
+        st.subheader("Kenapa akurasinya turun?")
+        tampilkan_uji_panjang(metrik_sms)
+        tampilkan_pembanding_in_domain(metrik_sms)
     tampilkan_penjelajah_sms(model)
 
 

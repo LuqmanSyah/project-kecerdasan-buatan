@@ -55,5 +55,138 @@
       "penipuan": 0.97,
       "promo": 0.95
     }
+  },
+  "pemotongan_email": {
+    "median_kata_email_testing": 145.0,
+    "per_panjang": {
+      "10": {
+        "naive_bayes": {
+          "accuracy": 0.9408,
+          "f1": 0.9425,
+          "ham_dikira_spam": 11,
+          "jumlah_ham": 250,
+          "spam_lolos": 20,
+          "jumlah_spam": 274
+        },
+        "svm": {
+          "accuracy": 0.9256,
+          "f1": 0.9305,
+          "ham_dikira_spam": 26,
+          "jumlah_ham": 250,
+          "spam_lolos": 13,
+          "jumlah_spam": 274
+        }
+      },
+      "15": {
+        "naive_bayes": {
+          "accuracy": 0.9523,
+          "f1": 0.9534,
+          "ham_dikira_spam": 7,
+          "jumlah_ham": 250,
+          "spam_lolos": 18,
+          "jumlah_spam": 274
+        },
+        "svm": {
+          "accuracy": 0.9408,
+          "f1": 0.9437,
+          "ham_dikira_spam": 17,
+          "jumlah_ham": 250,
+          "spam_lolos": 14,
+          "jumlah_spam": 274
+        }
+      },
+      "20": {
+        "naive_bayes": {
+          "accuracy": 0.9637,
+          "f1": 0.9646,
+          "ham_dikira_spam": 4,
+          "jumlah_ham": 250,
+          "spam_lolos": 15,
+          "jumlah_spam": 274
+        },
+        "svm": {
+          "accuracy": 0.9504,
+          "f1": 0.9534,
+          "ham_dikira_spam": 18,
+          "jumlah_ham": 250,
+          "spam_lolos": 8,
+          "jumlah_spam": 274
+        }
+      },
+      "50": {
+        "naive_bayes": {
+          "accuracy": 0.9847,
+          "f1": 0.9852,
+          "ham_dikira_spam": 1,
+          "jumlah_ham": 250,
+          "spam_lolos": 7,
+          "jumlah_spam": 274
+        },
+        "svm": {
+          "accuracy": 0.9828,
+          "f1": 0.9836,
+          "ham_dikira_spam": 5,
+          "jumlah_ham": 250,
+          "spam_lolos": 4,
+          "jumlah_spam": 274
+        }
+      },
+      "utuh": {
+        "naive_bayes": {
+          "accuracy": 0.9924,
+          "f1": 0.9927,
+          "ham_dikira_spam": 2,
+          "jumlah_ham": 250,
+          "spam_lolos": 2,
+          "jumlah_spam": 274
+        },
+        "svm": {
+          "accuracy": 0.9828,
+          "f1": 0.9838,
+          "ham_dikira_spam": 8,
+          "jumlah_ham": 250,
+          "spam_lolos": 1,
+          "jumlah_spam": 274
+        }
+      }
+    }
+  },
+  "in_domain": {
+    "naive_bayes": {
+      "accuracy": {
+        "mean": 0.9343,
+        "std": 0.0146
+      },
+      "precision": {
+        "mean": 0.8959,
+        "std": 0.0207
+      },
+      "recall": {
+        "mean": 0.9843,
+        "std": 0.0065
+      },
+      "f1": {
+        "mean": 0.9379,
+        "std": 0.013
+      }
+    },
+    "svm": {
+      "accuracy": {
+        "mean": 0.9632,
+        "std": 0.0137
+      },
+      "precision": {
+        "mean": 0.9686,
+        "std": 0.0156
+      },
+      "recall": {
+        "mean": 0.9582,
+        "std": 0.0222
+      },
+      "f1": {
+        "mean": 0.9632,
+        "std": 0.0139
+      }
+    }
   }
 }
