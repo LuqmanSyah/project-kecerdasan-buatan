@@ -4,14 +4,21 @@ Proyek akhir mata kuliah Kecerdasan Buatan ini membandingkan Random Forest dan X
 
 ## Struktur proyek
 
+Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikelompokkan dalam dua subfolder. [eksperimen/pendukung/](notebooks/eksperimen/pendukung/) berisi eksperimen yang menentukan konfigurasi notebook utama. [eksperimen/lanjutan/](notebooks/eksperimen/lanjutan/) berisi uji ketahanan dan alternatif yang tidak mengubah model final. Data, model, dan aplikasi tetap di folder proyek.
+
 | File | Isi |
 |---|---|
-| [Feature Engineering](Feature_Engineering.ipynb) | Membuat label dan fitur dari data mentah Olist serta memeriksa ketersediaan fitur saat checkout |
-| [data/dataset_fitur.csv.gz](data/dataset_fitur.csv.gz) | Dataset yang dipakai bersama oleh keempat notebook pemodelan |
-| [Eksperimen Class Balancing](Eksperimen_Class_Balancing.ipynb) | Perbandingan metode balancing pada validation split waktu |
-| [Eksperimen Feature Selection](Eksperimen_Feature_Selection.ipynb) | Permutation importance dan ablation study pada validation |
-| [Eksperimen Feature Extraction](Eksperimen_Feature_Extraction.ipynb) | PCA dan fitur turunan (rute dan fisik) dibandingkan dengan 10 fitur logistik |
-| [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) | Training, tuning, evaluasi, dan penyimpanan pipeline |
+| [Feature Engineering](notebooks/Feature_Engineering.ipynb) | Membuat label dan fitur dari data mentah Olist serta memeriksa ketersediaan fitur saat checkout |
+| [data/dataset_fitur.csv.gz](data/dataset_fitur.csv.gz) | Dataset yang dipakai bersama oleh notebook pemodelan |
+| [Notebook utama](notebooks/Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) | Training, tuning, evaluasi, dan penyimpanan pipeline |
+| [Eksperimen Class Balancing](notebooks/eksperimen/pendukung/Eksperimen_Class_Balancing.ipynb) | Perbandingan metode balancing pada validation split waktu |
+| [Eksperimen Feature Selection](notebooks/eksperimen/pendukung/Eksperimen_Feature_Selection.ipynb) | Permutation importance dan ablation study pada validation |
+| [Eksperimen Feature Extraction](notebooks/eksperimen/pendukung/Eksperimen_Feature_Extraction.ipynb) | PCA dan fitur turunan (rute dan fisik) dibandingkan dengan 10 fitur logistik |
+| [Eksperimen Validasi Bergulir](notebooks/eksperimen/lanjutan/Eksperimen_Validasi_Bergulir.ipynb) | Evaluasi pilihan model dan konfigurasi pada beberapa jendela waktu |
+| [Eksperimen Bobot Terbaru](notebooks/eksperimen/lanjutan/Eksperimen_Bobot_Terbaru.ipynb) | Perbandingan bobot berdasarkan umur pesanan dan jendela training |
+| [Eksperimen Kalibrasi Threshold](notebooks/eksperimen/lanjutan/Eksperimen_Kalibrasi_Threshold.ipynb) | Kalibrasi skor XGBoost dan perbandingan strategi threshold |
+| [Eksperimen Target Alternatif](notebooks/eksperimen/lanjutan/Eksperimen_Target_Alternatif.ipynb) | Evaluasi label keterlambatan parah dan regresi selisih hari |
+| [Eksperimen Model Lain](notebooks/eksperimen/lanjutan/Eksperimen_Model_Lain.ipynb) | Perbandingan model tambahan dan perluasan grid tuning |
 | [fitur.py](fitur.py) | Modul pendukung untuk `train.py` dan `app.py` (Streamlit) |
 | [train.py](train.py) | Training ulang dengan konfigurasi hasil tuning |
 | [app.py](app.py) | Demo prediksi Streamlit |
@@ -70,6 +77,27 @@ Skenario G dipilih karena rata-rata AP waktu 0,1990 dibanding 0,1900 pada kandid
 
 Skenario G dipertahankan karena tidak ada alternatif yang menaikkan AP waktu kedua model dengan rata-rata kenaikan minimal 0,005. PCA membutuhkan 36 dari 44 kolom hasil preprocessing untuk 95% varians dan menurunkan AP waktu. Fitur rute menaikkan AP acak tetapi menurunkan AP waktu, karena rata-rata kumulatif rute ikut menandai periode pesanan, seperti fitur bulan.
 
+### Eksperimen lanjutan
+
+Validasi bergulir memakai empat jendela evaluasi (J1–J4) pada rentang 40–80% data yang diurutkan menurut waktu checkout. Periode training diperluas pada setiap jendela (*expanding window*) dan hanya mencakup pesanan yang sudah tiba sebelum jendela dimulai. Data testing disisihkan untuk evaluasi akhir.
+
+- **Validasi bergulir.** Pilihan model, hyperparameter, balancing, subset fitur, dan threshold diuji ulang. XGBoost mengungguli Random Forest di keempat jendela (rata-rata AP 0,2053 vs 0,1894), sehingga XGBoost dengan `max_depth=3`, class weighting, dan fitur logistik G dipertahankan.
+- **Bobot pesanan terbaru.** Peluruhan bobot dan pembatasan periode training dibandingkan. Half-life 3 bulan menaikkan rata-rata AP J1–J4 sebesar 0,0081 pada masing-masing model dan menjadi kandidat untuk training ulang.
+- **Kalibrasi skor dan strategi threshold.** Platt scaling, isotonic regression, dan beberapa strategi threshold diuji. Threshold F1 maksimum pada skor mentah dipertahankan karena memberi rata-rata F1 tertinggi (0,2800).
+- **Target alternatif.** Uji label keterlambatan parah dan regresi selisih hari mendukung target Terlambat dan XGBoost klasifikasi. Pelatihan dengan label lebih dari 3 hari menaikkan AP XGBoost untuk target awal sebesar 0,0040 pada validation standar dan 0,0004 pada rata-rata J1–J4, di bawah ambang pemilihan.
+- **Model lain dan tuning lebih luas.** Logistic Regression, LightGBM, CatBoost, serta grid Random Forest dan XGBoost yang lebih luas diuji. Logistic Regression dengan `alpha=1` mencapai AP validation standar 0,2243 dan menjadi kandidat pengganti.
+
+#### Kandidat perubahan yang belum diterapkan
+
+| Kandidat | Hasil utama |
+|---|---|
+| Logistic Regression dengan `alpha=1` | AP validation standar 0,2243 vs 0,2167 untuk XGBoost final. Rata-rata AP J1–J4 0,2065 vs 0,2053. |
+| Bobot dengan half-life 3 bulan | Rata-rata AP J1–J4 naik 0,0081 pada masing-masing model. |
+| Random Forest tanpa balancing | AP lebih tinggi daripada undersampling di keempat jendela (rata-rata 0,1991 vs 0,1894). Model final tetap XGBoost. |
+| Kandidat aturan | Unggul atas fitur logistik G di J2–J4, dengan lift AP mendekati 1 di J1 (1,0919 pada Random Forest dan 0,9900 pada XGBoost). |
+
+Model final tetap XGBoost dan aplikasi masih memakai model serta threshold yang sama.
+
 ## Model akhir dan evaluasi
 
 Random Forest menggabungkan 200 pohon dan memilih `min_samples_leaf=20`. XGBoost membangun 300 pohon bertahap dengan `max_depth=3`, `learning_rate=0.05`, `subsample=0.8`, dan `colsample_bytree=0.8`. Kedua model memakai `random_state=42`. Pada split waktu, `scale_pos_weight` XGBoost adalah 18,7572, sesuai rasio kelas di training.
@@ -117,7 +145,7 @@ Skor split acak turun karena fitur penanda periode (`bulan`, `volume_pesanan_7_h
 - Periode testing waktu 26 Mei–29 Agustus 2018 pernah digunakan pada versi proyek sebelumnya. Evaluasi ini bersifat retrospektif dan independensinya sebagai holdout baru terbatas.
 - Model final mendeteksi 351 dari 674 pesanan terlambat pada testing waktu dan menghasilkan 4.056 peringatan palsu. AP 0,0771 setara dengan 2,21 kali baseline 0,0349, dengan precision 0,0796. Split acak memiliki proporsi terlambat lebih tinggi dan mencampurkan pembelian dari periode yang sama. Model mengalami perubahan distribusi saat diuji pada periode berikutnya.
 - Model aplikasi dilatih hanya pada periode training. Validation dipakai untuk memilih konfigurasi dan threshold, sedangkan testing dipakai untuk evaluasi.
-- Label hanya tersedia untuk pesanan delivered dengan tanggal lengkap. Skor risiko belum dikalibrasi. Cakupan data historis Brasil 2016–2018 membatasi model pada demonstrasi akademis, di luar operasional marketplace Indonesia saat ini.
+- Label hanya tersedia untuk pesanan delivered dengan tanggal lengkap. Penafsiran skor mentah XGBoost sebagai peluang memerlukan kalibrasi. Pada pasangan jendela, rata-rata skor mentah 0,4381, sedangkan proporsi pesanan terlambat 0,1104. Platt scaling menurunkan rata-rata Brier score dari 0,2117 menjadi 0,0971, tetapi skor terkalibrasi mengikuti proporsi keterlambatan pada periode kalibrasi sehingga taksiran meleset saat proporsi itu berubah. Label pesanan terbaru yang belum lengkap membuat pesanan tepat waktu terwakili secara berlebihan dalam data kalibrasi. Cakupan data historis Brasil 2016–2018 membatasi model pada demonstrasi akademis, di luar operasional marketplace Indonesia saat ini.
 
 ## Cara menjalankan
 
@@ -131,17 +159,22 @@ python -m pip install -r requirements.txt
 
 **Notebook.** Jalankan notebook dalam urutan berikut untuk mengulang alur dari data mentah sampai evaluasi.
 
-1. [Feature Engineering](Feature_Engineering.ipynb) membuat `data/dataset_fitur.csv.gz` dari Olist versi 2.
-2. [Eksperimen Class Balancing](Eksperimen_Class_Balancing.ipynb) membandingkan metode balancing.
-3. [Eksperimen Feature Selection](Eksperimen_Feature_Selection.ipynb) membandingkan subset fitur.
-4. [Eksperimen Feature Extraction](Eksperimen_Feature_Extraction.ipynb) membandingkan PCA dan fitur turunan dengan subset terpilih.
-5. [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) melatih dan mengevaluasi model dengan konfigurasi terpilih.
+1. [Feature Engineering](notebooks/Feature_Engineering.ipynb) membuat `data/dataset_fitur.csv.gz` dari Olist versi 2.
+2. [Eksperimen Class Balancing](notebooks/eksperimen/pendukung/Eksperimen_Class_Balancing.ipynb) membandingkan metode balancing.
+3. [Eksperimen Feature Selection](notebooks/eksperimen/pendukung/Eksperimen_Feature_Selection.ipynb) membandingkan subset fitur.
+4. [Eksperimen Feature Extraction](notebooks/eksperimen/pendukung/Eksperimen_Feature_Extraction.ipynb) membandingkan PCA dan fitur turunan dengan subset terpilih.
+5. [Notebook utama](notebooks/Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) melatih dan mengevaluasi model dengan konfigurasi terpilih.
+6. [Eksperimen Validasi Bergulir](notebooks/eksperimen/lanjutan/Eksperimen_Validasi_Bergulir.ipynb) menguji pilihan konfigurasi pada jendela bergulir.
+7. [Eksperimen Bobot Terbaru](notebooks/eksperimen/lanjutan/Eksperimen_Bobot_Terbaru.ipynb) menguji pembobotan pesanan terbaru.
+8. [Eksperimen Kalibrasi Threshold](notebooks/eksperimen/lanjutan/Eksperimen_Kalibrasi_Threshold.ipynb) menguji kalibrasi skor dan strategi threshold.
+9. [Eksperimen Target Alternatif](notebooks/eksperimen/lanjutan/Eksperimen_Target_Alternatif.ipynb) membandingkan definisi target.
+10. [Eksperimen Model Lain](notebooks/eksperimen/lanjutan/Eksperimen_Model_Lain.ipynb) membandingkan model dan konfigurasi tambahan. Notebook ini memerlukan LightGBM dan CatBoost dari `requirements.txt`.
 
-Keempat notebook pemodelan terlebih dahulu mencari `data/dataset_fitur.csv.gz` di direktori kerja. Sebagai cadangan, notebook memakai salinan di GitHub setelah berkas tersebut tersedia di branch `main`. Di Colab, klik badge *Open In Colab*. Untuk memakai hasil yang baru dibuat di sesi Colab lain, salin berkas tersebut ke folder `data/` pada sesi yang menjalankan notebook pemodelan. Untuk Jupyter lokal, jalankan dari direktori proyek ini.
+Notebook pemodelan terlebih dahulu mencari `data/dataset_fitur.csv.gz` di direktori kerja dan folder di atasnya, sehingga notebook di `notebooks/` memakai folder `data/` proyek. Sebagai cadangan, notebook memakai salinan di GitHub setelah berkas tersebut tersedia di branch `main`. Di Colab, klik badge *Open In Colab*. Untuk memakai hasil yang baru dibuat di sesi Colab lain, salin berkas tersebut ke folder `data/` pada sesi yang menjalankan notebook pemodelan. Untuk Jupyter lokal, jalankan dari direktori proyek ini. Feature Engineering menyimpan dataset ke `data/` dan notebook utama menyimpan model ke `models/` di folder proyek.
 
 ```bash
 python -m pip install notebook
-jupyter notebook Feature_Engineering.ipynb
+jupyter notebook notebooks/Feature_Engineering.ipynb
 ```
 
 **Training ulang.** Skrip mengunduh dataset Olist versi 2 lewat KaggleHub dan membuat ulang empat artefak dalam folder `models/`.
