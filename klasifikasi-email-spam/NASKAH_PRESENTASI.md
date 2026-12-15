@@ -1,10 +1,24 @@
 # Naskah Presentasi
 
-Naskah ini mengikuti 19 slide dalam deck final. Total durasi presentasi 16 menit 50 detik, dengan sisa 3 menit 10 detik untuk tanya jawab dari jatah 20 menit. Blok **Jika ditanya** disiapkan untuk sesi tanya jawab.
+Naskah ini mengikuti 19 slide dalam deck final. Total durasi presentasi 16 menit 50 detik, ditambah sekitar 20 detik untuk empat kali pergantian pembicara, sehingga tersisa sekitar 2 menit 50 detik untuk tanya jawab dari jatah 20 menit. Blok **Jika ditanya** disiapkan untuk sesi tanya jawab dan dijawab oleh pembicara bagian tersebut.
+
+## Pembagian pembicara
+
+| Slide | Bagian | Pembicara | Durasi |
+|---|---|---|---|
+| 1–4 | Pembuka, latar belakang, dataset, alur eksperimen | Christopher Tupen | 3:10 |
+| 5–8 | Prapemrosesan, TF-IDF dan model, hasil awal, confusion matrix | Ilham Firmansyah | 3:35 |
+| 9–12 | Cross-validation, tuning, evaluasi akhir, stemming dan bigram | Muhammad Aditya | 3:35 |
+| 13–16 | Kata berpengaruh, analisis kesalahan, uji SMS, uji panjang pesan | Luqman Syahreno | 3:40 |
+| 17–19 | Pembanding in-domain, demo aplikasi, kesimpulan | Dafa Rafi Nur Wansyah | 2:50 |
+
+Kalimat **Oper** di akhir setiap bagian dibacakan oleh pembicara yang sedang tampil untuk menyerahkan giliran ke pembicara berikutnya.
 
 ---
 
 ## Pembuka
+
+> 🎤 **Christopher Tupen** · slide 1–4
 
 ### Slide 1 · Judul (35 detik)
 
@@ -38,9 +52,13 @@ Saya membaca alur ini dari kiri ke kanan. Setelah membuang duplikat dan merapika
 
 Naive Bayes dan SVM memakai bobot TF-IDF dari data latih. Saya memilih pengaturan model berdasarkan F1 dari validasi silang lima lipatan, juga pada data latih. Sesuai catatan di bawah, data uji dipakai untuk evaluasi. Dari sana saya memeriksa contoh kesalahan dan pengaruh cara menyiapkan teks.
 
+**Oper:** Selanjutnya, Ilham akan menjelaskan bagaimana teks email dibersihkan dan diubah menjadi fitur.
+
 **Jika ditanya: Kenapa duplikat dibuang sebelum data dibagi?**
 
 Kalau pesan yang sama muncul di data latih dan data uji, model bisa diuji pada pesan yang sudah pernah dilihat. Itu kebocoran data dan bisa membuat skor terlalu optimistis.
+
+> 🎤 **Ilham Firmansyah** · slide 5–8
 
 ### Slide 5 · Prapemrosesan (50 detik)
 
@@ -84,9 +102,13 @@ Saya membaca kedua tabel ini dengan cara yang sama. Baris menunjukkan label asli
 
 Di matriks kiri, Naive Bayes salah menandai 3 ham dan meloloskan 3 spam. Di matriks kanan, SVM hanya meloloskan 1 spam, tetapi salah menandai 6 ham. Jadi recall SVM yang tinggi punya konsekuensi. Lebih banyak email biasa bisa masuk ke folder spam dan terlewat oleh pengguna.
 
+**Oper:** Selanjutnya, Aditya akan menguji apakah hasil ini stabil dan bagaimana kedua model di-tuning.
+
 **Jika ditanya: Mana yang lebih penting, precision atau recall untuk spam?**
 
 Untuk penyaring ini, saya memprioritaskan precision karena email penting bisa terlewat jika salah masuk folder spam. Recall tetap penting agar spam jarang lolos. Sebelum penyetelan, SVM hanya meloloskan 1 spam, tetapi salah menandai 6 ham. Naive Bayes salah menandai 3 ham.
+
+> 🎤 **Muhammad Aditya** · slide 9–12
 
 ### Slide 9 · Cross-validation 5-fold (50 detik)
 
@@ -118,6 +140,8 @@ Grafik kiri membandingkan empat skenario dengan dan tanpa *stemming*. Pada tiap 
 
 Dengan unigram, F1 Naive Bayes tetap 0,9927 meski teksnya melalui stemming. Bigram sempat menaikkan skor SVM, tetapi Naive Bayes dengan unigram masih memberi skor tertinggi. Jadi saya pakai kata tunggal tanpa stemming agar pemrosesannya lebih cepat.
 
+**Oper:** Selanjutnya, Luqman akan membahas apa yang dipelajari model dan bagaimana model bekerja pada pesan Indonesia asli.
+
 **Jika ditanya: Kenapa stemming tidak membantu?**
 
 Pada percobaan ini, bobot TF-IDF pada kata tunggal sudah cukup membedakan spam dan ham. Pada teks terjemahan, Sastrawi bisa menyatukan bentuk kata yang punya makna berbeda dalam konteksnya, misalnya *perusahaan* menjadi *usaha*. Dengan unigram, F1 Naive Bayes tetap 0,9927, sementara stemming menambah beberapa menit pemrosesan.
@@ -125,6 +149,8 @@ Pada percobaan ini, bobot TF-IDF pada kata tunggal sudah cukup membedakan spam d
 ---
 
 ## Analisis
+
+> 🎤 **Luqman Syahreno** · slide 13–16
 
 ### Slide 13 · Kata paling berpengaruh (50 detik)
 
@@ -144,7 +170,7 @@ Saya menguji kedua model final pada 1.142 SMS Indonesia asli dengan prapemrosesa
 
 Dua kartu di kanan menunjukkan letak masalahnya. Penipuan dan promo masih banyak tertangkap. Recall spam sekitar 0,90 untuk Naive Bayes dan 0,96 untuk SVM. Kesalahan paling banyak terjadi pada ham. Dari 568 SMS normal, Naive Bayes menandai 315 sebagai spam, dan SVM menandai 480.
 
-Contohnya, “Kamu yah yang ngajakin mereka.” ikut ditandai spam oleh Naive Bayes. Hasil ini sejalan dengan dugaan di slide 13 bahwa model terbiasa mengenali ham dari ciri email kantor Enron. SMS juga jauh lebih pendek dan sering memakai bahasa gaul. Di dua slide berikutnya, saya uji pengaruh panjang pesan dan lihat apa yang terjadi ketika model dilatih dengan SMS.
+Contohnya, “Kamu yah yang ngajakin mereka.” ikut ditandai spam oleh Naive Bayes. Hasil ini sejalan dengan dugaan di slide 13 bahwa model terbiasa mengenali ham dari ciri email kantor Enron. SMS juga jauh lebih pendek dan sering memakai bahasa gaul. Dua slide berikutnya menguji pengaruh panjang pesan dan apa yang terjadi ketika model dilatih dengan SMS.
 
 **Jika ditanya: Kenapa diuji dengan SMS, bukan email Indonesia?**
 
@@ -164,9 +190,13 @@ Email uji punya median 145 kata, sedangkan median SMS 17 kata. Untuk menguji pen
 
 Lihat dua kartu di kanan. Naive Bayes salah menandai 11 dari 250 email ham yang dipotong jadi 10 kata, dibanding 315 dari 568 SMS normal. Jadi panjang pesan hanya menjelaskan sebagian kecil penurunan. Email yang dipotong masih membawa kosakata Enron, sehingga hasil ini mengarah pada perbedaan bahasa dan isi sebagai faktor yang lebih besar.
 
+**Oper:** Kalau panjang pesan bukan penyebab utamanya, bagaimana dengan data latihnya? Dafa akan melanjutkan dengan model yang dilatih langsung dengan SMS.
+
 **Jika ditanya: Kenapa tidak dipotong juga kosakata Enron-nya?**
 
 Menghapus kosakata Enron juga akan mengubah isi email, sehingga kita mengubah dua hal sekaligus. Eksperimen ini sengaja hanya menguji panjang pesan. Slide 17 menguji sisi data latih dengan memakai SMS untuk melatih kedua model.
+
+> 🎤 **Dafa Rafi Nur Wansyah** · slide 17–19
 
 ### Slide 17 · Pembanding in-domain (55 detik)
 
@@ -192,7 +222,7 @@ Di kiri ada tangkapan layar aplikasi Streamlit. Saya bisa menempelkan isi email,
 
 Di bawah hasil prediksi, saya bisa melihat kata mana yang berpengaruh pada email itu. Merah berarti kata tersebut mendorong prediksi ke spam. Biru berarti kata itu mendorong prediksi ke ham. Perintah di bagian bawah slide, `streamlit run app.py`, membuka aplikasi dengan model yang sudah tersimpan.
 
-Kartu terakhir menunjukkan tab kedua, *Uji data asli (SMS)*. Di sana ada hasil uji SMS yang tadi saya bahas, lengkap dengan confusion matrix. Saya juga bisa mengambil SMS acak, misalnya SMS normal yang salah ditandai spam, lalu melihat kata mana yang membuat model keliru. Ringkasan dua eksperimen penyebab dari slide 16 dan 17 juga ada di tab ini.
+Kartu terakhir menunjukkan tab kedua, *Uji data asli (SMS)*. Di sana ada hasil uji SMS yang tadi dibahas Luqman, lengkap dengan confusion matrix. Saya juga bisa mengambil SMS acak, misalnya SMS normal yang salah ditandai spam, lalu melihat kata mana yang membuat model keliru. Ringkasan dua eksperimen penyebab dari slide 16 dan 17 juga ada di tab ini.
 
 ### Slide 19 · Kesimpulan (50 detik)
 
