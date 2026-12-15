@@ -1,4 +1,4 @@
-# Klasifikasi Email Spam Bahasa Indonesia
+# Evaluasi Generalisasi Model Naive Bayes dan Support Vector Machine dalam Deteksi Spam Berbahasa Indonesia Menggunakan TF-IDF
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LuqmanSyah/project-kecerdasan-buatan/blob/main/klasifikasi-email-spam/Klasifikasi_Email_Spam_NB_SVM.ipynb)
 

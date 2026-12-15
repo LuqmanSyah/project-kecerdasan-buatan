@@ -8,9 +8,9 @@ Naskah ini mengikuti 19 slide dalam deck final. Total durasi presentasi 16 menit
 
 ### Slide 1 · Judul (35 detik)
 
-Selamat pagi/siang, Bapak/Ibu dan teman-teman. Saya mewakili kelompok untuk mempresentasikan proyek Kecerdasan Buatan berjudul *Klasifikasi Email Spam Bahasa Indonesia*.
+Selamat pagi/siang, Bapak/Ibu dan teman-teman. Saya mewakili kelompok untuk mempresentasikan proyek Kecerdasan Buatan berjudul *Evaluasi Generalisasi Model Naive Bayes dan Support Vector Machine dalam Deteksi Spam Berbahasa Indonesia Menggunakan TF-IDF*.
 
-Seperti tertulis di sampul, saya akan membandingkan Multinomial Naive Bayes dan SVM linear dengan fitur TF-IDF. Saya akan menunjukkan hasil pada email, menguji apakah kedua model juga bekerja pada SMS Indonesia asli, lalu memperlihatkan aplikasinya.
+Seperti tertulis di bawah judul, kedua model dilatih pada email spam berbahasa Indonesia, lalu diuji pada SMS Indonesia asli. Saya akan menunjukkan hasil Multinomial Naive Bayes dan SVM linear pada email, menguji generalisasinya pada SMS beserta penyebab penurunannya, lalu memperlihatkan aplikasinya.
 
 ### Slide 2 · Latar belakang (45 detik)
 
