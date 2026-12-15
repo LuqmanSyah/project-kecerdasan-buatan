@@ -8,7 +8,7 @@ Jawaban untuk pertanyaan lain yang mungkin muncul ada di [KARTU_EKSPERIMEN.md](K
 
 ## Pembuka
 
-### Slide 1 · Judul (40 detik)
+### Slide 1 · Judul (30 detik)
 
 Selamat pagi/siang, Bapak/Ibu dan teman-teman. Saya akan mempresentasikan proyek akhir Kecerdasan Buatan berjudul *Prediksi Risiko Keterlambatan Pengiriman*.
 
@@ -24,11 +24,21 @@ Masalahnya, keterlambatan baru diketahui setelah terjadi. Saat itu penjual dan m
 
 ## Data
 
-### Slide 3 · Dataset (50 detik)
+### Slide 3 · Dataset (60 detik)
 
 Datanya adalah Brazilian E-Commerce Public Dataset dari Olist di Kaggle. Notebook membaca 8 tabel CSV yang dihubungkan lewat ID, dengan 99.441 pesanan awal.
 
 Dari 96.478 pesanan berstatus delivered, 96.470 punya data tanggal yang cukup untuk diberi label. Grafik di kanan menunjukkan distribusi kelas. Sekitar 93% pesanan tiba tepat waktu dan 7% terlambat.
+
+Saya memakai data Brasil karena dataset ini memuat dua tanggal yang menjadi dasar label: tanggal estimasi yang dijanjikan ke pembeli dan tanggal pesanan benar-benar sampai.
+
+**Jika ditanya: kenapa tidak memakai dataset Indonesia?**
+
+Ada tiga alasan:
+
+1. **Labelnya butuh data yang jarang dibuka.** Untuk menentukan terlambat atau tidak, setiap pesanan harus punya tanggal estimasi dan tanggal sampai. Model juga butuh lokasi penjual dan pembeli, berat barang, serta ongkir. Marketplace Indonesia seperti Tokopedia, Shopee, dan Lazada tidak merilis data transaksi semacam ini karena berisi data pelanggan dan rahasia bisnis. Dataset e-commerce Indonesia yang tersedia publik umumnya berupa ulasan produk atau hasil scraping katalog, tanpa tanggal estimasi dan tanggal sampai per pesanan.
+2. **Olist adalah data transaksi nyata.** Isinya sekitar 100 ribu pesanan yang sudah dianonimkan, dalam 8 tabel yang saling terhubung. Datanya juga terbuka untuk penelitian, sehingga hasilnya bisa diulang orang lain.
+3. **Polanya mirip dengan Indonesia, dan metodenya bisa dipindahkan.** Brasil negara yang luas dengan penjual terpusat di São Paulo. Di Indonesia, penjual juga banyak terpusat di Jawa dan kiriman ke wilayah timur lebih lama. Fitur yang saya pakai (jarak, wilayah, estimasi hari, ongkir, berat) juga tersedia di marketplace Indonesia. Jika datanya ada, pipeline yang sama cukup dilatih ulang dengan data Indonesia.
 
 ### Slide 4 · Persiapan data dan definisi label (80 detik)
 
