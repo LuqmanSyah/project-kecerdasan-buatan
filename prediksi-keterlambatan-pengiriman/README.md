@@ -76,6 +76,7 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 | [Notebook utama](notebooks/Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) | Training, tuning, evaluasi, dan penyimpanan pipeline |
 | [CERITA_DATASET.md](CERITA_DATASET.md) | Alur dari tabel Olist hingga dataset dan pembagian data |
 | [CERITA_NOTEBOOK_UTAMA.md](CERITA_NOTEBOOK_UTAMA.md) | Alur training, tuning, evaluasi, dan penyimpanan model |
+| [NASKAH_PRESENTASI.md](NASKAH_PRESENTASI.md) | Naskah lisan untuk setiap slide presentasi, sekitar 20 menit |
 | [Kartu ringkas eksperimen](KARTU_EKSPERIMEN.md) | Ringkasan satu kartu per eksperimen untuk belajar dan persiapan presentasi |
 | [Eksperimen Class Balancing](notebooks/eksperimen/pendukung/Eksperimen_Class_Balancing.ipynb) | Perbandingan metode balancing pada validation split waktu |
 | [Eksperimen Feature Selection](notebooks/eksperimen/pendukung/Eksperimen_Feature_Selection.ipynb) | Permutation importance dan ablation study pada validation |
