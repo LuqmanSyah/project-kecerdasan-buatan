@@ -1,6 +1,6 @@
 # Naskah Presentasi
 
-Naskah ini mengikuti 19 slide dalam deck final. Total durasi presentasi 16 menit 50 detik, ditambah sekitar 20 detik untuk empat kali pergantian pembicara, sehingga tersisa sekitar 2 menit 50 detik untuk tanya jawab dari jatah 20 menit. Blok **Jika ditanya** disiapkan untuk sesi tanya jawab dan dijawab oleh pembicara bagian tersebut.
+Naskah ini mengikuti 19 slide dalam deck final. Total durasi presentasi 16 menit 50 detik, ditambah sekitar 20 detik untuk empat kali pergantian pembicara, sehingga tersisa sekitar 2 menit 50 detik untuk tanya jawab dari jatah 20 menit. Blok **Jika ditanya** disiapkan untuk sesi tanya jawab dan dijawab oleh pembicara bagian tersebut. Naskah penjelasan notebook ada di [NASKAH_NOTEBOOK.md](NASKAH_NOTEBOOK.md).
 
 ## Pembagian pembicara
 
