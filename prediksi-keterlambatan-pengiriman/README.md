@@ -7,9 +7,10 @@ Proyek akhir mata kuliah Kecerdasan Buatan ini membandingkan Random Forest dan X
 | File | Isi |
 |---|---|
 | [Feature Engineering](Feature_Engineering.ipynb) | Membuat label dan fitur dari data mentah Olist serta memeriksa ketersediaan fitur saat checkout |
-| [data/dataset_fitur.csv.gz](data/dataset_fitur.csv.gz) | Dataset yang dipakai bersama oleh ketiga notebook pemodelan |
+| [data/dataset_fitur.csv.gz](data/dataset_fitur.csv.gz) | Dataset yang dipakai bersama oleh keempat notebook pemodelan |
 | [Eksperimen Class Balancing](Eksperimen_Class_Balancing.ipynb) | Perbandingan metode balancing pada validation split waktu |
 | [Eksperimen Feature Selection](Eksperimen_Feature_Selection.ipynb) | Permutation importance dan ablation study pada validation |
+| [Eksperimen Feature Extraction](Eksperimen_Feature_Extraction.ipynb) | PCA dan fitur turunan (rute dan fisik) dibandingkan dengan 10 fitur logistik |
 | [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) | Training, tuning, evaluasi, dan penyimpanan pipeline |
 | [fitur.py](fitur.py) | Modul pendukung untuk `train.py` dan `app.py` (Streamlit) |
 | [train.py](train.py) | Training ulang dengan konfigurasi hasil tuning |
@@ -54,6 +55,20 @@ Random Forest memakai Random Undersampling dan XGBoost memakai Class Weighting k
 | I. Kandidat aturan | 21 | 0,1967 | 0,1833 | 0,2278 | 0,2504 |
 
 Skenario G dipilih karena rata-rata AP waktu 0,1990 dibanding 0,1900 pada kandidat aturan. Sepuluh fitur logistik tersedia saat checkout, tanpa riwayat penjual atau agregasi waktu. Harga barang hanya digunakan untuk menentukan penjual utama. Ketersediaan batas kirim pada saat checkout diragukan.
+
+**Feature extraction.** Dua pendekatan diuji terhadap skenario G. PCA dipasang setelah encoding dan standardisasi dengan 95% varians, sebagai pengganti atau tambahan fitur asli. Fitur turunan terdiri atas fitur rute (rata-rata durasi kirim, selisih estimasi terhadap durasi rute, dan rasio terlambat per pasangan negara bagian dari pesanan yang sudah sampai sebelum checkout) serta fitur fisik (kepadatan barang, ongkir per kg, dan ongkir per km).
+
+| Skenario | Fitur | AP waktu RF | AP waktu XGB | AP acak RF | AP acak XGB |
+|---|---:|---:|---:|---:|---:|
+| **G. Fitur logistik** | **10** | 0,1944 | 0,2036 | 0,1514 | 0,1677 |
+| P1. PCA pengganti | 10 | 0,1776 | 0,1975 | 0,1402 | 0,1614 |
+| P2. G + komponen PCA | 10 | 0,1796 | 0,1962 | 0,1461 | 0,1690 |
+| T1. G + fitur rute | 13 | 0,1715 | 0,1490 | 0,2548 | 0,2696 |
+| T2. G + fitur fisik | 13 | 0,1947 | 0,2004 | 0,1425 | 0,1669 |
+| T3. G + fitur rute dan fisik | 16 | 0,1764 | 0,1489 | 0,2335 | 0,2623 |
+| C. T3 + komponen PCA | 16 | 0,1826 | 0,1485 | 0,2216 | 0,2642 |
+
+Skenario G dipertahankan karena tidak ada alternatif yang menaikkan AP waktu kedua model dengan rata-rata kenaikan minimal 0,005. PCA membutuhkan 36 dari 44 kolom hasil preprocessing untuk 95% varians dan menurunkan AP waktu. Fitur rute menaikkan AP acak tetapi menurunkan AP waktu, karena rata-rata kumulatif rute ikut menandai periode pesanan, seperti fitur bulan.
 
 ## Model akhir dan evaluasi
 
@@ -119,9 +134,10 @@ python -m pip install -r requirements.txt
 1. [Feature Engineering](Feature_Engineering.ipynb) membuat `data/dataset_fitur.csv.gz` dari Olist versi 2.
 2. [Eksperimen Class Balancing](Eksperimen_Class_Balancing.ipynb) membandingkan metode balancing.
 3. [Eksperimen Feature Selection](Eksperimen_Feature_Selection.ipynb) membandingkan subset fitur.
-4. [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) melatih dan mengevaluasi model dengan konfigurasi terpilih.
+4. [Eksperimen Feature Extraction](Eksperimen_Feature_Extraction.ipynb) membandingkan PCA dan fitur turunan dengan subset terpilih.
+5. [Notebook utama](Prediksi_Keterlambatan_Pengiriman_RF_XGBoost.ipynb) melatih dan mengevaluasi model dengan konfigurasi terpilih.
 
-Ketiga notebook pemodelan terlebih dahulu mencari `data/dataset_fitur.csv.gz` di direktori kerja. Sebagai cadangan, notebook memakai salinan di GitHub setelah berkas tersebut tersedia di branch `main`. Di Colab, klik badge *Open In Colab*. Untuk memakai hasil yang baru dibuat di sesi Colab lain, salin berkas tersebut ke folder `data/` pada sesi yang menjalankan notebook pemodelan. Untuk Jupyter lokal, jalankan dari direktori proyek ini.
+Keempat notebook pemodelan terlebih dahulu mencari `data/dataset_fitur.csv.gz` di direktori kerja. Sebagai cadangan, notebook memakai salinan di GitHub setelah berkas tersebut tersedia di branch `main`. Di Colab, klik badge *Open In Colab*. Untuk memakai hasil yang baru dibuat di sesi Colab lain, salin berkas tersebut ke folder `data/` pada sesi yang menjalankan notebook pemodelan. Untuk Jupyter lokal, jalankan dari direktori proyek ini.
 
 ```bash
 python -m pip install notebook
