@@ -24,6 +24,7 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 | [app.py](app.py) | Demo prediksi Streamlit |
 | [models/](models/) | Model final, metrik, referensi input, dan koordinat prefix kode pos |
 | [requirements.txt](requirements.txt) | Dependensi yang dipakai aplikasi, skrip training, dan notebook |
+| [images/](images/) | Grafik dari output notebook untuk README |
 | [Presentasi](Presentasi_Prediksi_Keterlambatan_Pengiriman.pptx) | Slide presentasi alur, hasil, dan eksperimen proyek |
 
 ## Data dan preprocessing
@@ -39,6 +40,13 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 | Validation | 2018-03-03 – 2018-05-26 | 19.294 | 9,9305% |
 | Testing | 2018-05-26 – 2018-08-29 | 19.294 | 3,4933% |
 
+<p>
+  <img src="images/distribusi_kelas.png" alt="Distribusi kelas" width="40%">
+  <img src="images/keterlambatan_jarak.png" alt="Keterlambatan menurut kelompok jarak" width="40%">
+</p>
+
+![Keterlambatan per bulan](images/keterlambatan_per_bulan.png)
+
 ## Eksperimen pendukung
 
 **Class balancing.** Balancing diterapkan pada data training. Pada split waktu, undersampling menghasilkan 2.743 pesanan per kelas, sementara oversampling menghasilkan 51.451 pesanan per kelas. Tabel menampilkan AP dan F1 maksimum pada validation split waktu.
@@ -52,6 +60,8 @@ Semua notebook ada di folder [notebooks/](notebooks/). Notebook eksperimen dikel
 
 Random Forest memakai Random Undersampling dan XGBoost memakai Class Weighting karena metode tersebut memberi AP validation tertinggi untuk masing-masing model.
 
+![AP dan F1-score metode balancing pada validation](images/class_balancing.png)
+
 **Feature selection.** Permutation importance pada validation menunjukkan kontribusi prediktif jarak, negara bagian pembeli, estimasi durasi, dan ongkir pada kedua model. Tabel merangkum Average Precision pada validation.
 
 | Skenario | Fitur | AP waktu RF | AP waktu XGB | AP acak RF | AP acak XGB |
@@ -63,6 +73,10 @@ Random Forest memakai Random Undersampling dan XGBoost memakai Class Weighting k
 | I. Kandidat aturan | 21 | 0,1967 | 0,1833 | 0,2278 | 0,2504 |
 
 Skenario G dipilih karena rata-rata AP waktu 0,1990 dibanding 0,1900 pada kandidat aturan. Sepuluh fitur logistik tersedia saat checkout, tanpa riwayat penjual atau agregasi waktu. Harga barang hanya digunakan untuk menentukan penjual utama. Ketersediaan batas kirim pada saat checkout diragukan.
+
+![Permutation importance pada validation](images/permutation_importance.png)
+
+![AP skenario fitur pada split waktu](images/feature_selection.png)
 
 **Feature extraction.** Dua pendekatan diuji terhadap skenario G. PCA dipasang setelah encoding dan standardisasi dengan 95% varians, sebagai pengganti atau tambahan fitur asli. Fitur turunan terdiri atas fitur rute (rata-rata durasi kirim, selisih estimasi terhadap durasi rute, dan rasio terlambat per pasangan negara bagian dari pesanan yang sudah sampai sebelum checkout) serta fitur fisik (kepadatan barang, ongkir per kg, dan ongkir per km).
 
@@ -78,6 +92,8 @@ Skenario G dipilih karena rata-rata AP waktu 0,1990 dibanding 0,1900 pada kandid
 
 Skenario G dipertahankan karena tidak ada alternatif yang menaikkan AP waktu kedua model dengan rata-rata kenaikan minimal 0,005. PCA membutuhkan 36 dari 44 kolom hasil preprocessing untuk 95% varians dan menurunkan AP waktu. Fitur rute menaikkan AP acak tetapi menurunkan AP waktu, karena rata-rata kumulatif rute ikut menandai periode pesanan, seperti fitur bulan.
 
+![AP skenario feature extraction pada split waktu](images/feature_extraction.png)
+
 ### Eksperimen lanjutan
 
 Validasi bergulir memakai empat jendela evaluasi (J1–J4) pada rentang 40–80% data yang diurutkan menurut waktu checkout. Periode training diperluas pada setiap jendela (*expanding window*) dan hanya mencakup pesanan yang sudah tiba sebelum jendela dimulai. Data testing disisihkan untuk evaluasi akhir.
@@ -87,6 +103,10 @@ Validasi bergulir memakai empat jendela evaluasi (J1–J4) pada rentang 40–80%
 - **Kalibrasi skor dan strategi threshold.** Platt scaling, isotonic regression, dan beberapa strategi threshold diuji. Threshold F1 maksimum pada skor mentah dipertahankan karena memberi rata-rata F1 tertinggi (0,2800).
 - **Target alternatif.** Uji label keterlambatan parah dan regresi selisih hari mendukung target Terlambat dan XGBoost klasifikasi. Pelatihan dengan label lebih dari 3 hari menaikkan AP XGBoost untuk target awal sebesar 0,0040 pada validation standar dan 0,0004 pada rata-rata J1–J4, di bawah ambang pemilihan.
 - **Model lain dan tuning lebih luas.** Logistic Regression, LightGBM, CatBoost, serta grid Random Forest dan XGBoost yang lebih luas diuji. Logistic Regression dengan `alpha=1` mencapai AP validation standar 0,2243 dan menjadi kandidat pengganti.
+
+![AP Random Forest dan XGBoost per jendela bergulir](images/validasi_bergulir.png)
+
+![Diagram reliabilitas kalibrasi skor XGBoost pada J3 ke J4](images/kalibrasi_reliabilitas.png)
 
 #### Kandidat perubahan yang belum diterapkan
 
@@ -104,6 +124,11 @@ Model final tetap XGBoost dan aplikasi masih memakai model serta threshold yang 
 Random Forest menggabungkan 200 pohon dan memilih `min_samples_leaf=20`. XGBoost membangun 300 pohon bertahap dengan `max_depth=3`, `learning_rate=0.05`, `subsample=0.8`, dan `colsample_bytree=0.8`. Kedua model memakai `random_state=42`. Pada split waktu, `scale_pos_weight` XGBoost adalah 18,7572, sesuai rasio kelas di training.
 
 Hyperparameter dipilih berdasarkan AP validation split waktu. Threshold masing-masing dipilih pada F1 maksimum di validation. Model dengan AP tertinggi dipakai untuk aplikasi, dengan F1 sebagai penentu bila selisih AP kurang dari 0,005. **XGBoost** dipilih karena AP validation unggul 0,0091. Pipeline di aplikasi dilatih pada training split waktu dan memakai threshold **0,6239**.
+
+<p>
+  <img src="images/tuning_min_samples_leaf_rf.png" alt="Tuning min_samples_leaf Random Forest" width="49%">
+  <img src="images/tuning_max_depth_xgb.png" alt="Tuning max_depth XGBoost" width="49%">
+</p>
 
 | Validation split waktu | Threshold | AP | ROC-AUC | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -126,6 +151,8 @@ Untuk split acak, kedua model dilatih ulang dengan hyperparameter yang sama dan 
 | Acak | Dummy stratified | 0,8734 | 0,0716 | 0,0727 | 0,0722 | 0,5021 | 0,0680 |
 
 Metrik lengkap, periode, dan confusion matrix tersedia di [models/metrik.json](models/metrik.json).
+
+![Confusion matrix testing split waktu](images/confusion_matrix_testing.png)
 
 ## Perbandingan dengan versi sebelumnya
 
