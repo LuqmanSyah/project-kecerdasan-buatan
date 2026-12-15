@@ -4,6 +4,8 @@ Jalankan:  streamlit run app.py
 """
 
 import json
+import os
+from http.client import HTTPException
 from pathlib import Path
 
 import altair as alt
@@ -12,9 +14,12 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from evaluasi_sms import JENIS_SMS, URL_SMS, muat_dataset
 from preprocessing import siapkan_teks
 
 FOLDER_MODEL = Path(__file__).parent / "models"
+NAMA_MODEL = {"naive_bayes": "Multinomial Naive Bayes", "svm": "SVM (Linear)"}
+LABEL_METRIK = {"accuracy": "Accuracy", "precision": "Precision", "recall": "Recall", "f1": "F1-score"}
 
 CONTOH_EMAIL = {
     "Contoh spam": (
@@ -32,12 +37,14 @@ st.set_page_config(page_title="Deteksi Email Spam", page_icon="📧", layout="ce
 
 @st.cache_resource
 def muat_model():
-    model = {
-        "Multinomial Naive Bayes": joblib.load(FOLDER_MODEL / "naive_bayes.pkl"),
-        "SVM (Linear)": joblib.load(FOLDER_MODEL / "svm.pkl"),
-    }
+    model = {nama: joblib.load(FOLDER_MODEL / f"{nama}.pkl") for nama in NAMA_MODEL}
     metrik = json.loads((FOLDER_MODEL / "metrik.json").read_text())
     return model, metrik
+
+
+@st.cache_data(show_spinner="Memuat dataset SMS…")
+def muat_sms(sumber):
+    return muat_dataset(sumber)
 
 
 def bobot_kata(pipeline):
@@ -52,7 +59,7 @@ def bobot_kata(pipeline):
 
 
 def kontribusi_kata(pipeline, teks_siap, jumlah=8):
-    """Kata di dalam email yang paling mendorong prediksi (TF-IDF x bobot kata)."""
+    """Kata di dalam pesan yang paling mendorong prediksi (TF-IDF x bobot kata)."""
     tfidf = pipeline.named_steps["tfidf"]
     vektor = tfidf.transform([teks_siap])
     indeks = vektor.indices
@@ -68,7 +75,7 @@ def kontribusi_kata(pipeline, teks_siap, jumlah=8):
     return df.head(jumlah).reset_index(drop=True)
 
 
-def tampilkan_hasil(nama, pipeline, teks_siap):
+def tampilkan_hasil(nama, pipeline, teks_siap, konteks="email"):
     prediksi = int(pipeline.predict([teks_siap])[0])
     model = pipeline.named_steps["model"]
 
@@ -93,7 +100,7 @@ def tampilkan_hasil(nama, pipeline, teks_siap):
 
     kontribusi = kontribusi_kata(pipeline, teks_siap)
     if not kontribusi.empty:
-        st.caption("Kata paling berpengaruh pada email ini")
+        st.caption(f"Kata paling berpengaruh pada {konteks} ini")
         kontribusi["Arah"] = np.where(kontribusi["Kontribusi"] > 0, "spam", "ham")
         grafik = (
             alt.Chart(kontribusi)
@@ -117,7 +124,154 @@ def isi_contoh(teks):
     st.session_state["email"] = teks
 
 
+def tampilkan_kedua_model(model, teks_siap, konteks="email"):
+    for kol, (nama, pipeline) in zip(st.columns(2), model.items()):
+        with kol:
+            tampilkan_hasil(NAMA_MODEL[nama], pipeline, teks_siap, konteks)
+
+
+def tampilkan_tab_email(model):
+    st.title("📧 Deteksi Email Spam")
+    st.write("Tempel isi email berbahasa Indonesia, lalu lihat prediksi kedua model.")
+
+    kolom = st.columns(len(CONTOH_EMAIL))
+    for kol, (label, teks) in zip(kolom, CONTOH_EMAIL.items()):
+        kol.button(label, on_click=isi_contoh, args=(teks,), width="stretch")
+
+    email = st.text_area("Isi email", key="email", height=180, placeholder="Tulis atau tempel isi email di sini...")
+
+    if st.button("Periksa", type="primary", width="stretch"):
+        teks_siap = siapkan_teks(email)
+
+        if not teks_siap:
+            st.warning("Teks kosong setelah dibersihkan. Masukkan email yang berisi kata-kata.")
+            return
+
+        jumlah_dikenal = model["naive_bayes"].named_steps["tfidf"].transform([teks_siap]).nnz
+        if jumlah_dikenal == 0:
+            st.warning("Tidak ada kata di email ini yang dikenal model, sehingga hasil prediksi tidak bisa diandalkan.")
+
+        tampilkan_kedua_model(model, teks_siap)
+
+        with st.expander("Lihat teks setelah prapemrosesan"):
+            st.code(teks_siap, language=None)
+
+
+def tampilkan_perbandingan(metrik, metrik_sms, jumlah_sms):
+    st.subheader("Perbandingan kinerja")
+    baris = []
+    for dataset, metrik_dataset in (
+        (f"Testing email ({metrik['jumlah_test']})", metrik),
+        (f"SMS Indonesia ({jumlah_sms})", metrik_sms),
+    ):
+        for nama, label in NAMA_MODEL.items():
+            baris.append({
+                "Dataset": dataset,
+                "Model": label,
+                **{judul: metrik_dataset[nama][kunci] for kunci, judul in LABEL_METRIK.items()},
+            })
+
+    st.dataframe(
+        pd.DataFrame(baris).style.format("{:.4f}", subset=list(LABEL_METRIK.values())),
+        hide_index=True,
+        width="stretch",
+    )
+
+
+def tampilkan_grafik_sms(metrik_sms):
+    st.subheader("Confusion matrix pada SMS")
+    for kol, (nama, label) in zip(st.columns(2), NAMA_MODEL.items()):
+        with kol:
+            st.markdown(f"**{label}**")
+            matriks = pd.DataFrame(
+                metrik_sms[nama]["confusion_matrix"],
+                index=["Asli ham", "Asli spam"],
+                columns=["Prediksi ham", "Prediksi spam"],
+            )
+            st.table(matriks)
+
+    st.subheader("Persentase ditandai spam per jenis SMS")
+    proporsi = pd.DataFrame([
+        {"Jenis SMS": jenis, "Model": label, "Proporsi": nilai}
+        for nama, label in NAMA_MODEL.items()
+        for jenis, nilai in metrik_sms[nama]["ditandai_spam_per_jenis"].items()
+    ])
+    grafik = (
+        alt.Chart(proporsi)
+        .mark_bar()
+        .encode(
+            x=alt.X("Jenis SMS:N", sort=list(JENIS_SMS.values()), axis=alt.Axis(labelAngle=0)),
+            xOffset=alt.XOffset("Model:N", sort=list(NAMA_MODEL.values())),
+            y=alt.Y(
+                "Proporsi:Q", title="Ditandai spam", axis=alt.Axis(format=".0%"),
+                scale=alt.Scale(domain=[0, 1]),
+            ),
+            color=alt.Color(
+                "Model:N",
+                scale=alt.Scale(domain=list(NAMA_MODEL.values()), range=["#a6293a", "#5b6b82"]),
+                legend=alt.Legend(orient="top", title=None),
+            ),
+            tooltip=["Jenis SMS", "Model", alt.Tooltip("Proporsi:Q", title="Ditandai spam", format=".1%")],
+        )
+        .properties(height=240)
+    )
+    st.altair_chart(grafik, width="stretch")
+    st.write(
+        "Kedua model masih menangkap sebagian besar SMS penipuan dan promo, tetapi banyak "
+        "SMS normal ikut ditandai spam. Hasil ini sejalan dengan dugaan bahwa model mengenali "
+        "ham dari ciri khas email Enron. Perbedaan format dan bahasa antara email dan SMS "
+        "juga memengaruhi hasil, sehingga pengaruh kedua faktor sulit dipisahkan."
+    )
+
+
+def tampilkan_penjelajah_sms(model):
+    st.subheader("Penjelajah contoh SMS")
+    try:
+        df = muat_sms(os.environ.get("SMS_DATASET_PATH", URL_SMS))
+    except (OSError, ValueError, HTTPException):
+        st.warning("Dataset SMS tidak dapat dimuat. Ringkasan evaluasi tetap tersedia di atas.")
+        return
+
+    jenis = st.selectbox("Jenis SMS", ["Semua", *JENIS_SMS.values()])
+    hasil_nb = st.radio("Hasil Naive Bayes", ["Semua", "Benar", "Salah"], horizontal=True)
+    if jenis != "Semua":
+        df = df[df["jenis"] == jenis]
+
+    if hasil_nb != "Semua" and not df.empty:
+        prediksi = model["naive_bayes"].predict(df["Teks"].map(siapkan_teks))
+        benar = df["spam"] == prediksi
+        df = df[benar if hasil_nb == "Benar" else ~benar]
+
+    st.write(f"{len(df):,} SMS cocok dengan filter.".replace(",", "."))
+    if st.button("🎲 Ambil SMS acak", disabled=df.empty):
+        st.session_state["indeks_sms"] = df.sample().index[0]
+
+    indeks = st.session_state.get("indeks_sms")
+    if indeks in df.index:
+        sms = df.loc[indeks]
+        st.info(sms["Teks"])
+        label = "spam" if sms["spam"] else "ham"
+        st.write(f"**Label asli** · {sms['jenis']} ({label})")
+        tampilkan_kedua_model(model, siapkan_teks(sms["Teks"]), konteks="pesan")
+
+
+def tampilkan_tab_sms(model, metrik, metrik_sms):
+    sumber = metrik_sms["sumber"]
+    jumlah_sms = f"{metrik_sms['jumlah']['total']:,}".replace(",", ".")
+    st.header("Uji data asli (SMS)")
+    st.write(
+        f"Kedua model dilatih pada email terjemahan Enron, lalu diuji tanpa pelatihan ulang "
+        f"pada {jumlah_sms} SMS asli berbahasa Indonesia. Uji lintas domain ini hanya menggunakan "
+        "isi pesan, dan SMS umumnya lebih pendek serta banyak memakai singkatan. "
+        f"Sumber data: [{sumber['nama']}]({sumber['url']}), {sumber['sitasi']}."
+    )
+    tampilkan_perbandingan(metrik, metrik_sms, jumlah_sms)
+    tampilkan_grafik_sms(metrik_sms)
+    tampilkan_penjelajah_sms(model)
+
+
 model, metrik = muat_model()
+metrik_sms = json.loads((FOLDER_MODEL / "metrik_sms.json").read_text(encoding="utf-8"))
 
 with st.sidebar:
     st.header("Tentang")
@@ -135,7 +289,7 @@ with st.sidebar:
                 "SVM": metrik["svm"],
             }
         )
-        .rename(index={"accuracy": "Accuracy", "precision": "Precision", "recall": "Recall", "f1": "F1-score"})
+        .rename(index=LABEL_METRIK)
         .style.format("{:.4f}"),
         width="stretch",
     )
@@ -147,31 +301,14 @@ with st.sidebar:
         "Indonesia, sehingga model bisa kurang akurat untuk email atau SMS asli berbahasa "
         "Indonesia maupun pesan yang sangat pendek."
     )
+    akurasi_sms_nb = f"{metrik_sms['naive_bayes']['accuracy']:.3f}".replace(".", ",")
+    st.caption(
+        f"Pada data SMS asli, akurasi Naive Bayes {akurasi_sms_nb} dan banyak SMS normal "
+        "ditandai spam (lihat tab Uji data asli)."
+    )
 
-st.title("📧 Deteksi Email Spam")
-st.write("Tempel isi email berbahasa Indonesia, lalu lihat prediksi kedua model.")
-
-kolom = st.columns(len(CONTOH_EMAIL))
-for kol, (label, teks) in zip(kolom, CONTOH_EMAIL.items()):
-    kol.button(label, on_click=isi_contoh, args=(teks,), width="stretch")
-
-email = st.text_area("Isi email", key="email", height=180, placeholder="Tulis atau tempel isi email di sini...")
-
-if st.button("Periksa", type="primary", width="stretch"):
-    teks_siap = siapkan_teks(email)
-
-    if not teks_siap:
-        st.warning("Teks kosong setelah dibersihkan. Masukkan email yang berisi kata-kata.")
-        st.stop()
-
-    jumlah_dikenal = model["Multinomial Naive Bayes"].named_steps["tfidf"].transform([teks_siap]).nnz
-    if jumlah_dikenal == 0:
-        st.warning("Tidak ada kata di email ini yang dikenal model, sehingga hasil prediksi tidak bisa diandalkan.")
-
-    kiri, kanan = st.columns(2)
-    for kol, (nama, pipeline) in zip((kiri, kanan), model.items()):
-        with kol:
-            tampilkan_hasil(nama, pipeline, teks_siap)
-
-    with st.expander("Lihat teks setelah prapemrosesan"):
-        st.code(teks_siap, language=None)
+tab_email, tab_sms = st.tabs(["📧 Periksa email", "📱 Uji data asli (SMS)"])
+with tab_email:
+    tampilkan_tab_email(model)
+with tab_sms:
+    tampilkan_tab_sms(model, metrik, metrik_sms)

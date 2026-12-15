@@ -19,6 +19,10 @@ Tempel isi email, lalu aplikasi menampilkan:
 - **probabilitas spam** (Naive Bayes) dan **skor keputusan** (SVM; positif berarti spam, negatif berarti ham),
 - **kata yang paling berpengaruh** pada email tersebut (merah mendorong ke spam, biru ke ham), sehingga alasan di balik prediksi bisa dilihat.
 
+Tab **📱 Uji data asli (SMS)** membandingkan hasil testing email dengan hasil uji SMS Indonesia. Penjelajah contoh menggunakan koneksi internet untuk memuat SMS dan memungkinkan pemilihan contoh acak menurut jenis SMS dan benar atau salahnya prediksi Naive Bayes.
+
+![Tab uji data asli (SMS)](images/demo_uji_sms.png)
+
 Langkah menjalankannya ada di bagian [Cara Menjalankan → Aplikasi demo](#aplikasi-demo).
 
 ## Dataset
@@ -48,6 +52,7 @@ Data dibagi menjadi 80% training (2.096) dan 20% testing (524) dengan stratifika
 8. **Eksperimen tambahan**: pengaruh stemming dan bigram.
 9. **Analisis**: kesalahan prediksi dan kata yang paling berpengaruh.
 10. **Prediksi email baru dan penyimpanan model** (`.pkl`).
+11. **Uji generalisasi** pada SMS Indonesia asli dengan model final.
 
 ## Hasil Utama
 
@@ -87,6 +92,19 @@ Kedua model sama-sama mencapai akurasi sekitar 98–99%. Selisihnya kecil (beber
 ![Kata paling berpengaruh](images/kata_berpengaruh.png)
 
 Kata khas spam masuk akal (*viagra*, *gratis*, *klik*, *obat*, *uang*). Sebaliknya, kata khas ham didominasi nama orang dan perusahaan dari korpus Enron (*enron*, *vince*, *kaminski*), karena dataset ini merupakan terjemahan email Enron. Akibatnya model bisa kurang akurat untuk email Indonesia asli yang tidak mengandung nama-nama tersebut.
+
+## Uji Generalisasi pada SMS Indonesia Asli
+
+Kedua model final yang dilatih pada email terjemahan Enron diuji tanpa pelatihan ulang pada isi pesan dari 1.142 SMS asli berbahasa Indonesia. Setelah duplikat teks dibuang, terdapat 568 SMS normal (ham) dan 574 SMS spam, yaitu 335 penipuan dan 239 promo.
+
+| Model | Accuracy | Precision | Recall | F1-score |
+|---|---|---|---|---|
+| Multinomial Naive Bayes | 0,6760 | 0,6223 | 0,9042 | 0,7372 |
+| SVM Linear | 0,5604 | 0,5349 | 0,9617 | 0,6874 |
+
+Kedua model menangkap sebagian besar spam, tetapi keliru menandai banyak SMS normal sebagai spam. Dalam uji lintas domain ini, pengaruh ciri khas ham pada korpus Enron sulit dipisahkan dari pengaruh perbedaan format dan bahasa antara email dan SMS.
+
+Dataset karya Rahmi & Wibisono (2016) tersedia sebagai [Dataset SMS Spam Bahasa Indonesia](https://raw.githubusercontent.com/nadyatyandra/IndonesianSMSSpamDetector/main/dataset/dataset_sms_spam_v1.csv).
 
 ## Cara Menjalankan
 
@@ -156,6 +174,16 @@ python train.py
 
 `train.py` memakai langkah dan parameter yang sama dengan model final di notebook (tanpa stemming, unigram, `alpha=0.05`, `C=10`), sehingga hasilnya identik dengan bagian *Evaluasi Model Setelah Tuning*.
 
+### Hitung ulang metrik SMS
+
+Jalankan perintah berikut dari folder aplikasi dengan venv aktif. Skrip ini mengunduh dataset SMS dan membutuhkan koneksi internet.
+
+```bash
+python evaluasi_sms.py
+```
+
+Hasilnya tersimpan di `models/metrik_sms.json`. Jika CSV sudah tersedia secara lokal, jalankan `python evaluasi_sms.py path/ke/dataset_sms_spam_v1.csv` atau atur variabel lingkungan `SMS_DATASET_PATH` untuk memakai CSV lokal di penjelajah aplikasi.
+
 ## Memakai Model di Kode Lain
 
 Setiap file `.pkl` berisi pipeline TF-IDF dan model. Teks baru harus melewati prapemrosesan yang sama sebelum diprediksi:
@@ -175,11 +203,13 @@ klasifikasi-email-spam/
 ├── Klasifikasi_Email_Spam_NB_SVM.ipynb   # notebook eksperimen utama
 ├── app.py                                # aplikasi demo Streamlit
 ├── train.py                              # melatih ulang dan menyimpan model final
+├── evaluasi_sms.py                       # uji model final pada SMS Indonesia asli
 ├── preprocessing.py                      # fungsi prapemrosesan teks (dipakai app.py dan train.py)
 ├── models/
 │   ├── naive_bayes.pkl
 │   ├── svm.pkl
-│   └── metrik.json                       # hasil evaluasi pada data testing
+│   ├── metrik.json                       # hasil evaluasi pada data testing email
+│   └── metrik_sms.json                   # hasil evaluasi pada SMS Indonesia asli
 ├── images/                               # grafik untuk README
 ├── requirements.txt
 └── README.md
