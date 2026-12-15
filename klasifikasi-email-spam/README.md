@@ -2,226 +2,85 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LuqmanSyah/project-kecerdasan-buatan/blob/main/klasifikasi-email-spam/Klasifikasi_Email_Spam_NB_SVM.ipynb)
 
-Project akhir mata kuliah **Kecerdasan Buatan**: perbandingan **Multinomial Naive Bayes** dan **Support Vector Machine (SVM, kernel linear)** untuk mengklasifikasikan email berbahasa Indonesia menjadi **spam** atau **ham** (bukan spam), dengan fitur **TF-IDF**.
+Project akhir mata kuliah Kecerdasan Buatan. Kami membandingkan **Multinomial Naive Bayes** dan **SVM linear** dengan fitur **TF-IDF** untuk memisahkan email berbahasa Indonesia menjadi **spam** atau **ham** (email biasa). Setelah itu, kedua model diuji pada **SMS Indonesia asli** untuk melihat seberapa baik model bekerja di luar data latihnya.
 
-Project ini terdiri dari dua bagian:
+## Ringkasan cepat
 
-- **Notebook** ([Klasifikasi_Email_Spam_NB_SVM.ipynb](Klasifikasi_Email_Spam_NB_SVM.ipynb)): seluruh eksperimen, mulai dari EDA, prapemrosesan, training, evaluasi, tuning, hingga analisis.
-- **Aplikasi demo** ([app.py](app.py)): aplikasi web Streamlit untuk mencoba kedua model secara langsung.
+| Pertanyaan | Jawaban singkat |
+|---|---|
+| Data apa yang dipakai? | 2.620 email berbahasa Indonesia berlabel spam/ham dari Kaggle. Email ini merupakan terjemahan korpus Enron. |
+| Metode apa saja? | Multinomial Naive Bayes dan SVM linear, dengan fitur TF-IDF. |
+| Hasil di data email | Naive Bayes (`alpha = 0.05`): accuracy 0,9924 (4 salah dari 524 email). SVM (`C = 10`): accuracy 0,9828. |
+| Hasil di SMS Indonesia asli | Tanpa dilatih ulang, accuracy turun ke 0,6760 (NB) dan 0,5604 (SVM). |
+| Kenapa turun? | Bukan karena pesan pendek. Saat dilatih langsung dengan SMS, accuracy kembali ke 0,9343 (NB) dan 0,9632 (SVM). Penyebab utamanya adalah data latih. |
+| Hasil akhirnya apa? | Notebook eksperimen dan aplikasi demo Streamlit. |
 
-## Demo Aplikasi
+## Daftar isi
 
-![Tampilan aplikasi demo](images/demo_app.png)
+1. [Identitas](#1-identitas)
+2. [Latar belakang, rumusan masalah, dan tujuan](#2-latar-belakang-rumusan-masalah-dan-tujuan)
+3. [Konsep dasar](#3-konsep-dasar)
+4. [Dataset](#4-dataset)
+5. [Prapemrosesan](#5-prapemrosesan)
+6. [Struktur repo](#6-struktur-repo)
+7. [Cara menjalankan](#7-cara-menjalankan)
+8. [Alur eksperimen](#8-alur-eksperimen)
+9. [Hasil](#9-hasil)
+10. [Kesimpulan](#10-kesimpulan)
+11. [Keterbatasan](#11-keterbatasan)
+12. [Referensi](#12-referensi)
 
-Tempel isi email, lalu aplikasi menampilkan:
+---
 
-- prediksi **spam/ham** dari kedua model secara berdampingan,
-- **probabilitas spam** (Naive Bayes) dan **skor keputusan** (SVM; positif berarti spam, negatif berarti ham),
-- **kata yang paling berpengaruh** pada email tersebut (merah mendorong ke spam, biru ke ham), sehingga alasan di balik prediksi bisa dilihat.
+## 1. Identitas
 
-Tab **📱 Uji data asli (SMS)** membandingkan hasil testing email dengan hasil uji SMS Indonesia. Penjelajah contoh menggunakan koneksi internet untuk memuat SMS dan memungkinkan pemilihan contoh acak menurut jenis SMS dan benar atau salahnya prediksi Naive Bayes.
+| Item | Isi |
+|---|---|
+| Mata kuliah | Kecerdasan Buatan |
+| Dosen pengampu | Dr. Rahmat Budiarsa, S.Kom. |
+| Anggota | Ilham Firmansyah (20240801102), Luqman Syahreno (20240801016), Dafa Rafi Nur Wansyah (20240801157), Muhammad Aditya (20240801234), Christopher Tupen (20240801049) |
 
-![Tab uji data asli (SMS)](images/demo_uji_sms.png)
+## 2. Latar belakang, rumusan masalah, dan tujuan
 
-Langkah menjalankannya ada di bagian [Cara Menjalankan → Aplikasi demo](#aplikasi-demo).
+**Latar belakang.** Email spam (promosi, penipuan, obat ilegal) bercampur dengan email penting. Memilahnya secara manual memakan waktu dan berisiko membuat orang membuka tautan berbahaya.
 
-## Dataset
+**Rumusan masalah.**
 
-[Indonesian Email Spam](https://www.kaggle.com/datasets/gevabriel/indonesian-email-spam) (Kaggle, Gevabriel), dengan dua kolom: `Kategori` (spam/ham) dan `Pesan`.
+1. Bagaimana kinerja Multinomial Naive Bayes dan SVM linear dengan TF-IDF dalam mengklasifikasikan email spam berbahasa Indonesia?
+2. Seberapa baik kedua model bekerja pada SMS Indonesia asli tanpa dilatih ulang?
+3. Apa penyebab utama penurunan kinerja: panjang pesan atau data latih?
+
+**Tujuan.** Membangun dan membandingkan kedua model, lalu menguji kemampuan generalisasinya di luar data latih.
+
+## 3. Konsep dasar
+
+- **TF-IDF** mengubah teks menjadi angka. Kata yang sering muncul di satu pesan tetapi jarang muncul di pesan lain mendapat bobot tinggi.
+- **Multinomial Naive Bayes** menghitung peluang setiap kata muncul di spam atau ham. Parameter `alpha` mengatur penghalusan peluang.
+- **SVM linear** mencari garis pemisah dengan margin terlebar antara spam dan ham. Parameter `C` mengatur toleransi kesalahan.
+- **Metrik**: *accuracy* (persentase tebakan benar), *precision* (dari yang ditandai spam, berapa yang benar spam), *recall* (dari semua spam, berapa yang tertangkap), dan *F1* (gabungan precision dan recall). Kelas spam menjadi kelas positif.
+- **Generalisasi**: kemampuan model bekerja pada data yang berbeda dari data latihnya.
+
+## 4. Dataset
+
+**Data utama:** [Indonesian Email Spam](https://www.kaggle.com/datasets/gevabriel/indonesian-email-spam) (Kaggle, Gevabriel), dengan kolom `Kategori` (spam/ham) dan `Pesan`.
 
 | | Jumlah |
 |---|---|
 | Data awal | 2.636 |
-| Setelah buang duplikat | 2.620 |
-| Spam (label 1) | 1.368 |
-| Ham (label 0) | 1.252 |
+| Setelah buang duplikat | 2.620 (1.368 spam, 1.252 ham) |
+| Training / testing (80:20, stratified) | 2.096 / 524 |
 
-Data dibagi menjadi 80% training (2.096) dan 20% testing (524) dengan stratifikasi.
+**Data uji generalisasi:** [Dataset SMS Spam Bahasa Indonesia](https://raw.githubusercontent.com/nadyatyandra/IndonesianSMSSpamDetector/main/dataset/dataset_sms_spam_v1.csv) karya Rahmi & Wibisono (2016). Setelah duplikat dibuang, tersisa 1.142 SMS: 568 normal (ham) dan 574 spam (335 penipuan, 239 promo). Dataset ini diunduh saat program berjalan dan tidak disimpan di repo.
 
-<img src="images/distribusi_kelas.png" alt="Distribusi kelas" width="420">
+## 5. Prapemrosesan
 
-## Tahapan
+1. **Buang duplikat** *sebelum* split, supaya tidak terjadi kebocoran data.
+2. **Case folding**, lalu hapus URL, alamat email, angka, dan tanda baca.
+3. **Stopword removal** dengan 809 stopword dari Sastrawi.
+4. **Stemming** (Sastrawi) hanya diuji sebagai eksperimen. Model final tidak memakai stemming.
+5. **TF-IDF** (`min_df=2`, `max_df=0.95`, `sublinear_tf=True`) di-fit hanya pada data training dan menghasilkan 9.488 fitur.
 
-1. **EDA**: distribusi kelas, nilai kosong, duplikat, dan panjang teks.
-2. **Pembersihan data**: duplikat dibuang *sebelum* split supaya tidak terjadi kebocoran data.
-3. **Prapemrosesan teks**: case folding, hapus URL/email/angka/tanda baca, stopword removal, dan stemming (Sastrawi).
-4. **Ekstraksi fitur**: TF-IDF (`min_df=2`, `max_df=0.95`, `sublinear_tf=True`), di-fit hanya pada data training.
-5. **Training dan evaluasi**: accuracy, precision, recall, F1-score, dan confusion matrix.
-6. **5-fold stratified cross-validation**: TF-IDF dimasukkan ke dalam `Pipeline` sehingga dihitung ulang di setiap fold.
-7. **Hyperparameter tuning**: `alpha` untuk Naive Bayes dan `C` untuk SVM, dipilih berdasarkan F1-score CV pada data training.
-8. **Eksperimen tambahan**: pengaruh stemming dan bigram.
-9. **Analisis**: kesalahan prediksi dan kata yang paling berpengaruh.
-10. **Prediksi email baru dan penyimpanan model** (`.pkl`).
-11. **Uji generalisasi dan analisis penyebab** penurunan akurasi pada SMS Indonesia asli.
-
-## Hasil Utama
-
-Data testing (524 email), kelas spam sebagai kelas positif:
-
-| Model | Parameter | Accuracy | Precision | Recall | F1-score |
-|---|---|---|---|---|---|
-| Multinomial NB | alpha = 1.0 | 0,9885 | 0,9891 | 0,9891 | 0,9891 |
-| Multinomial NB (tuning) | alpha = 0.05 | **0,9924** | **0,9927** | 0,9927 | **0,9927** |
-| SVM Linear | C = 1 | 0,9866 | 0,9785 | **0,9964** | 0,9873 |
-| SVM Linear (tuning) | C = 10 | 0,9828 | 0,9715 | **0,9964** | 0,9838 |
-
-5-fold cross-validation pada data training (rata-rata ± std):
-
-| Model | Accuracy | F1-score |
-|---|---|---|
-| Multinomial NB | 0,9857 ± 0,0050 | 0,9864 ± 0,0047 |
-| SVM Linear | 0,9866 ± 0,0056 | 0,9873 ± 0,0052 |
-
-Kedua model sama-sama mencapai akurasi sekitar 98–99%. Selisihnya kecil (beberapa email dari 524) dan masih di dalam rentang standar deviasi CV. Detail lengkap, termasuk pengaruh stemming/bigram dan analisis kesalahan, ada di notebook.
-
-**Perbandingan kinerja dan confusion matrix** (parameter awal, sebelum tuning):
-
-![Perbandingan kinerja model](images/perbandingan_model.png)
-
-![Confusion matrix](images/confusion_matrix.png)
-
-**Hyperparameter tuning** dengan F1-score 5-fold CV pada data training:
-
-<p>
-  <img src="images/tuning_alpha_nb.png" alt="Tuning alpha Naive Bayes" width="49%">
-  <img src="images/tuning_c_svm.png" alt="Tuning C SVM" width="49%">
-</p>
-
-**Kata yang paling berpengaruh** pada model final:
-
-![Kata paling berpengaruh](images/kata_berpengaruh.png)
-
-Kata khas spam masuk akal (*viagra*, *gratis*, *klik*, *obat*, *uang*). Sebaliknya, kata khas ham didominasi nama orang dan perusahaan dari korpus Enron (*enron*, *vince*, *kaminski*), karena dataset ini merupakan terjemahan email Enron. Akibatnya model bisa kurang akurat untuk email Indonesia asli yang tidak mengandung nama-nama tersebut.
-
-## Uji Generalisasi pada SMS Indonesia Asli
-
-Kedua model final yang dilatih pada email terjemahan Enron diuji tanpa pelatihan ulang pada isi pesan dari 1.142 SMS asli berbahasa Indonesia. Setelah duplikat teks dibuang, terdapat 568 SMS normal (ham) dan 574 SMS spam, yaitu 335 penipuan dan 239 promo.
-
-| Model | Accuracy | Precision | Recall | F1-score |
-|---|---|---|---|---|
-| Multinomial Naive Bayes | 0,6760 | 0,6223 | 0,9042 | 0,7372 |
-| SVM Linear | 0,5604 | 0,5349 | 0,9617 | 0,6874 |
-
-Kedua model menangkap sebagian besar spam, tetapi keliru menandai banyak SMS normal sebagai spam.
-
-**Uji pemotongan email.** Pesan pada data testing email (median 145 kata) dipotong sebelum prapemrosesan, lalu diuji dengan kedua model final. Pada potongan 10 kata, Naive Bayes menandai 11 dari 250 email ham sebagai spam, dibanding 315 dari 568 SMS normal.
-
-| Panjang email | Accuracy Naive Bayes | Accuracy SVM |
-|---|---|---|
-| 10 kata | 0,9408 | 0,9256 |
-| 15 kata | 0,9523 | 0,9408 |
-| 20 kata | 0,9637 | 0,9504 |
-| 50 kata | 0,9847 | 0,9828 |
-| Utuh | 0,9924 | 0,9828 |
-
-**Pembanding in-domain.** Kedua metode dilatih dan diuji pada SMS dengan 5-fold stratified cross-validation. Parameter `alpha` dan `C` tetap memakai nilai dari model email, dan TF-IDF dilatih ulang pada setiap fold. Hasil dilaporkan sebagai rata-rata ± standar deviasi.
-
-| Model | Accuracy | F1-score |
-|---|---|---|
-| Multinomial Naive Bayes | 0,9343 ± 0,0146 | 0,9379 ± 0,0130 |
-| SVM Linear | 0,9632 ± 0,0137 | 0,9632 ± 0,0139 |
-
-Panjang pesan hanya menjelaskan sebagian kecil penurunan akurasi. Ketika dilatih pada SMS, kedua metode mencapai akurasi 93–96%, yang menunjukkan bahwa perbedaan domain data latih merupakan faktor utama dalam uji ini.
-
-Dataset karya Rahmi & Wibisono (2016) tersedia sebagai [Dataset SMS Spam Bahasa Indonesia](https://raw.githubusercontent.com/nadyatyandra/IndonesianSMSSpamDetector/main/dataset/dataset_sms_spam_v1.csv).
-
-## Cara Menjalankan
-
-### Notebook
-
-**Google Colab (disarankan):** klik badge *Open in Colab* di atas, lalu jalankan semua sel (*Runtime → Run all*). Dataset diunduh otomatis lewat `kagglehub`.
-
-**Lokal:**
-
-```bash
-pip install kagglehub PySastrawi scikit-learn pandas numpy matplotlib joblib jupyter
-jupyter notebook Klasifikasi_Email_Spam_NB_SVM.ipynb
-```
-
-Proses stemming memakan waktu beberapa menit.
-
-### Aplikasi demo
-
-Disarankan memakai **virtual environment (venv)** supaya library project ini tidak tercampur dengan library Python lain di komputer. Sudah diuji dengan Python 3.12.
-
-**1. Clone repository**
-
-```bash
-git clone https://github.com/LuqmanSyah/project-kecerdasan-buatan.git
-cd project-kecerdasan-buatan/klasifikasi-email-spam
-```
-
-**2. Buat virtual environment** (cukup sekali)
-
-```bash
-python -m venv .venv
-```
-
-Di Linux/macOS, jika perintah `python` tidak ditemukan, gunakan `python3`.
-
-**3. Aktifkan virtual environment** (setiap kali membuka terminal baru)
-
-| Sistem operasi | Perintah |
-|---|---|
-| Linux / macOS | `source .venv/bin/activate` |
-| Windows (Command Prompt) | `.venv\Scripts\activate.bat` |
-| Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
-
-Jika berhasil, muncul tulisan `(.venv)` di awal baris terminal.
-
-> Di PowerShell, jika muncul error *running scripts is disabled*, jalankan dulu `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, lalu ulangi perintah aktivasi.
-
-**4. Install library** (cukup sekali)
-
-```bash
-pip install -r requirements.txt
-```
-
-**5. Jalankan aplikasi**
-
-```bash
-streamlit run app.py
-```
-
-Aplikasi terbuka otomatis di browser, atau buka http://localhost:8501. Tekan `Ctrl+C` di terminal untuk menghentikannya, dan ketik `deactivate` untuk keluar dari virtual environment.
-
-Model yang sudah dilatih tersedia di folder [models/](models/), jadi aplikasi bisa langsung dijalankan. Untuk melatih ulang model (dataset diunduh otomatis dari Kaggle), jalankan perintah berikut dengan venv dalam keadaan aktif:
-
-```bash
-python train.py
-```
-
-`train.py` memakai langkah dan parameter yang sama dengan model final di notebook (tanpa stemming, unigram, `alpha=0.05`, `C=10`), sehingga hasilnya identik dengan bagian *Evaluasi Model Setelah Tuning*.
-
-### Hitung ulang metrik SMS
-
-Jalankan perintah berikut dari folder aplikasi dengan venv aktif. Secara bawaan, skrip memuat SMS dari GitHub dan mengambil dataset email lewat KaggleHub.
-
-```bash
-python evaluasi_sms.py
-```
-
-Jika kedua CSV tersedia secara lokal, jalankan:
-
-```bash
-python evaluasi_sms.py path/ke/dataset_sms_spam_v1.csv --email-csv path/ke/email_spam_indo.csv
-```
-
-Hasilnya tersimpan di `models/metrik_sms.json`. Path CSV email juga bisa diberikan melalui variabel lingkungan `EMAIL_DATASET_PATH`. Untuk memakai CSV SMS lokal di penjelajah aplikasi, atur `SMS_DATASET_PATH` sebelum menjalankan Streamlit.
-
-## Memakai Model di Kode Lain
-
-Setiap file `.pkl` berisi pipeline TF-IDF dan model. Teks baru harus melewati prapemrosesan yang sama sebelum diprediksi:
-
-```python
-import joblib
-from preprocessing import siapkan_teks
-
-model = joblib.load("models/naive_bayes.pkl")
-model.predict([siapkan_teks("Selamat! Anda memenangkan hadiah, klik tautan ini.")])  # 1 = spam, 0 = ham
-```
-
-## Struktur Folder
+## 6. Struktur repo
 
 ```
 klasifikasi-email-spam/
@@ -229,17 +88,119 @@ klasifikasi-email-spam/
 ├── app.py                                # aplikasi demo Streamlit
 ├── train.py                              # melatih ulang dan menyimpan model final
 ├── evaluasi_sms.py                       # uji model final pada SMS Indonesia asli
-├── preprocessing.py                      # fungsi prapemrosesan teks (dipakai app.py dan train.py)
-├── models/
-│   ├── naive_bayes.pkl
-│   ├── svm.pkl
-│   ├── metrik.json                       # hasil evaluasi pada data testing email
-│   └── metrik_sms.json                   # hasil evaluasi pada SMS Indonesia asli
+├── preprocessing.py                      # fungsi prapemrosesan (dipakai app.py dan train.py)
+├── models/                               # model .pkl, metrik.json, metrik_sms.json
 ├── images/                               # grafik untuk README
-├── requirements.txt
-└── README.md
+├── NASKAH_PRESENTASI.md, NASKAH_NOTEBOOK.md
+├── Presentasi_Klasifikasi_Email_Spam.pptx
+└── requirements.txt
 ```
 
-## Teknologi
+## 7. Cara menjalankan
 
-Python, scikit-learn, PySastrawi, pandas, NumPy, Matplotlib, Streamlit, Altair, kagglehub.
+### 7.1 Notebook
+
+Klik badge **Open in Colab** di atas, lalu pilih *Runtime → Run all*. Dataset diunduh otomatis lewat `kagglehub`. Proses stemming memakan waktu beberapa menit.
+
+### 7.2 Aplikasi demo
+
+Sudah diuji dengan Python 3.12. Model sudah tersedia di [models/](models/), jadi aplikasi bisa langsung dijalankan.
+
+```bash
+git clone https://github.com/LuqmanSyah/project-kecerdasan-buatan.git
+cd project-kecerdasan-buatan/klasifikasi-email-spam
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Aplikasi menampilkan prediksi kedua model secara berdampingan, probabilitas spam (NB), skor keputusan (SVM), dan kata yang paling berpengaruh. Tab **📱 Uji data asli (SMS)** menampilkan hasil uji SMS beserta contoh SMS acak (perlu koneksi internet).
+
+![Tampilan aplikasi demo](images/demo_app.png)
+
+### 7.3 Melatih ulang dan menghitung ulang metrik
+
+```bash
+python train.py          # model final: tanpa stemming, unigram, alpha=0.05, C=10
+python evaluasi_sms.py   # hasil disimpan di models/metrik_sms.json
+```
+
+## 8. Alur eksperimen
+
+```mermaid
+flowchart TD
+    A["Dataset email<br/>2.636 pesan"] --> B["Buang duplikat<br/>2.620 pesan"]
+    B --> C["Prapemrosesan<br/>bersihkan teks + stopword"]
+    C --> D["Split 80:20<br/>2.096 latih, 524 uji"]
+    D --> E["TF-IDF<br/>9.488 fitur"]
+    E --> F["Naive Bayes dan SVM linear"]
+    F --> G["5-fold CV + tuning<br/>alpha dan C"]
+    G --> H["Evaluasi di data uji email"]
+    H --> I["Uji generalisasi<br/>1.142 SMS Indonesia asli"]
+    I --> J["Uji penyebab<br/>email dipotong + latih dengan SMS"]
+```
+
+## 9. Hasil
+
+### 9.1 Data testing email (524 email)
+
+| Model | Parameter | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| Multinomial NB | alpha = 1.0 | 0,9885 | 0,9891 | 0,9891 | 0,9891 |
+| Multinomial NB (tuning) | alpha = 0.05 | **0,9924** | **0,9927** | 0,9927 | **0,9927** |
+| SVM linear | C = 1 | 0,9866 | 0,9785 | **0,9964** | 0,9873 |
+| SVM linear (tuning) | C = 10 | 0,9828 | 0,9715 | **0,9964** | 0,9838 |
+
+Pada 5-fold cross-validation, F1 rata-rata adalah 0,9864 ± 0,0047 (NB) dan 0,9873 ± 0,0052 (SVM). Selisihnya masih di dalam standar deviasi, jadi kedua model praktis setara pada data email. Stemming dan bigram tidak menaikkan skor terbaik.
+
+![Confusion matrix](images/confusion_matrix.png)
+
+<p>
+  <img src="images/tuning_alpha_nb.png" alt="Tuning alpha Naive Bayes" width="49%">
+  <img src="images/tuning_c_svm.png" alt="Tuning C SVM" width="49%">
+</p>
+
+### 9.2 Kata yang paling berpengaruh
+
+![Kata paling berpengaruh](images/kata_berpengaruh.png)
+
+Kata khas spam masuk akal (*viagra*, *gratis*, *klik*, *obat*, *uang*). Kata khas ham justru didominasi nama orang dan perusahaan dari korpus Enron (*enron*, *vince*, *kaminski*).
+
+### 9.3 Uji generalisasi dan penyebabnya
+
+| Skenario | Accuracy NB | Accuracy SVM |
+|---|---|---|
+| Data testing email | 0,9924 | 0,9828 |
+| SMS Indonesia asli, tanpa latih ulang | 0,6760 | 0,5604 |
+| Email testing dipotong menjadi 10 kata | 0,9408 | 0,9256 |
+| Dilatih langsung dengan SMS (5-fold CV) | 0,9343 ± 0,0146 | 0,9632 ± 0,0137 |
+
+- Pada SMS, spam tetap tertangkap (recall 0,9042 untuk NB dan 0,9617 untuk SVM), tetapi 315 (NB) dan 480 (SVM) dari 568 SMS normal ikut ditandai spam.
+- Email yang dipotong menjadi 10 kata masih mencapai accuracy di atas 0,92, jadi pesan yang pendek bukan penyebab utama.
+- Saat dilatih dengan SMS, kedua metode mencapai 93–96%. Metodenya mampu; yang membatasi adalah data latih.
+
+![Tab uji data asli (SMS)](images/demo_uji_sms.png)
+
+## 10. Kesimpulan
+
+1. **Kinerja di email (rumusan masalah 1).** Naive Bayes dengan `alpha = 0.05` memberi hasil terbaik di data testing (F1 0,9927, 4 salah dari 524 email). Namun pada cross-validation, selisihnya dengan SVM masih di dalam standar deviasi.
+2. **Generalisasi (rumusan masalah 2).** Pada SMS Indonesia asli, accuracy turun dari 0,99 menjadi 0,6760 (NB) dan 0,5604 (SVM). Penurunan ini terutama disebabkan oleh banyaknya SMS normal yang ditandai spam.
+3. **Penyebab (rumusan masalah 3).** Panjang pesan hanya menjelaskan sebagian kecil penurunan. Penyebab utamanya adalah data latih berupa email terjemahan Enron yang tidak mewakili pesan Indonesia asli. Temuan kata ham yang didominasi nama Enron sejalan dengan hal ini.
+
+**Saran:** latih ulang model dengan data berbahasa Indonesia asli sebelum dipakai untuk pesan sungguhan, dan tambahkan normalisasi kata gaul atau singkatan untuk pesan pendek.
+
+## 11. Keterbatasan
+
+1. Dataset email merupakan terjemahan email Enron, bukan email Indonesia asli.
+2. Uji SMS mencampur dua perbedaan sekaligus: email dibanding SMS, dan teks terjemahan dibanding teks asli. Uji pemotongan dan uji in-domain hanya memisahkan keduanya secara sebagian.
+3. Dugaan bias nama Enron belum diuji langsung, misalnya dengan menghapus nama-nama tersebut lalu melatih ulang model.
+4. Pada dataset SMS, SMS promo dihitung sebagai spam sesuai pelabelan dataset aslinya.
+5. Parameter `alpha` dan `C` pada uji in-domain tidak di-tuning ulang untuk SMS.
+6. Evaluasi di data email memakai satu pembagian data testing (524 email), sehingga selisih kecil antarmodel tidak bisa dianggap pasti.
+
+## 12. Referensi
+
+1. Gevabriel, "Indonesian Email Spam," Kaggle. https://www.kaggle.com/datasets/gevabriel/indonesian-email-spam
+2. Rahmi & Wibisono (2016), "Dataset SMS Spam Bahasa Indonesia." https://raw.githubusercontent.com/nadyatyandra/IndonesianSMSSpamDetector/main/dataset/dataset_sms_spam_v1.csv
+3. Library: scikit-learn, PySastrawi, pandas, NumPy, Matplotlib, Streamlit, Altair, kagglehub.
