@@ -70,7 +70,7 @@ Project akhir mata kuliah Kecerdasan Buatan. Kami membandingkan **Multinomial Na
 | Setelah buang duplikat | 2.620 (1.368 spam, 1.252 ham) |
 | Training / testing (80:20, stratified) | 2.096 / 524 |
 
-**Data uji generalisasi:** [Dataset SMS Spam Bahasa Indonesia](https://raw.githubusercontent.com/nadyatyandra/IndonesianSMSSpamDetector/main/dataset/dataset_sms_spam_v1.csv) karya Rahmi & Wibisono (2016). Setelah duplikat dibuang, tersisa 1.142 SMS: 568 normal (ham) dan 574 spam (335 penipuan, 239 promo). Dataset ini diunduh saat program berjalan dan tidak disimpan di repo.
+**Data uji generalisasi:** [Dataset SMS Spam Bahasa Indonesia](https://raw.githubusercontent.com/nadyatyandra/IndonesianSMSSpamDetector/main/dataset/dataset_sms_spam_v1.csv) karya Rahmi & Wibisono (2016). Setelah duplikat dibuang, tersisa 1.142 SMS: 568 normal (ham) dan 574 spam (335 penipuan, 239 promo). Dataset ini tidak disimpan di repo. Aplikasi mengunduhnya sekali, lalu menyimpan salinan lokal di `data/` (diabaikan git).
 
 ## 5. Prapemrosesan
 
@@ -90,6 +90,7 @@ klasifikasi-email-spam/
 ├── evaluasi_sms.py                       # uji model final pada SMS Indonesia asli
 ├── preprocessing.py                      # fungsi prapemrosesan (dipakai app.py dan train.py)
 ├── models/                               # model .pkl, metrik.json, metrik_sms.json
+├── data/                                 # salinan lokal dataset SMS (dibuat otomatis, tidak masuk git)
 ├── images/                               # grafik untuk README
 ├── NASKAH_PRESENTASI.md, NASKAH_NOTEBOOK.md
 ├── Presentasi_Klasifikasi_Email_Spam.pptx
@@ -115,7 +116,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Aplikasi menampilkan prediksi kedua model secara berdampingan, probabilitas spam (NB), skor keputusan (SVM), dan kata yang paling berpengaruh. Tab **📱 Uji data asli (SMS)** menampilkan hasil uji SMS beserta contoh SMS acak (perlu koneksi internet).
+Aplikasi menampilkan prediksi kedua model secara berdampingan, probabilitas spam (NB), skor keputusan (SVM), dan kata yang paling berpengaruh. Tab **📱 Uji data asli (SMS)** menampilkan hasil uji SMS beserta contoh SMS acak. Dataset SMS diunduh saat tab itu pertama kali dibuka, lalu disimpan di `data/dataset_sms_spam_v1.csv`, sehingga saat dijalankan berikutnya aplikasi tidak perlu internet. Untuk memakai file CSV lain, isi variabel `SMS_DATASET_PATH` dengan path file tersebut.
 
 ![Tampilan aplikasi demo](images/demo_app.png)
 

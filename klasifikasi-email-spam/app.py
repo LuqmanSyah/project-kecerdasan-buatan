@@ -3,10 +3,12 @@
 Jalankan:  streamlit run app.py
 """
 
+import io
 import json
 import os
 from http.client import HTTPException
 from pathlib import Path
+from urllib.request import urlopen
 
 import altair as alt
 import joblib
@@ -18,6 +20,8 @@ from evaluasi_sms import JENIS_SMS, PANJANG_EMAIL, URL_SMS, muat_dataset
 from preprocessing import siapkan_teks
 
 FOLDER_MODEL = Path(__file__).parent / "models"
+# Salinan lokal dataset SMS: diunduh sekali, lalu dipakai tanpa internet. Tidak masuk git.
+FILE_SMS_LOKAL = Path(__file__).parent / "data" / "dataset_sms_spam_v1.csv"
 NAMA_MODEL = {"naive_bayes": "Multinomial Naive Bayes", "svm": "SVM (Linear)"}
 WARNA_MODEL = ["#a6293a", "#5b6b82"]
 LABEL_METRIK = {"accuracy": "Accuracy", "precision": "Precision", "recall": "Recall", "f1": "F1-score"}
@@ -43,9 +47,33 @@ def muat_model():
     return model, metrik
 
 
+def unduh_sms(tujuan):
+    """Unduh dataset SMS, periksa isinya, lalu simpan sebagai salinan lokal."""
+    with urlopen(URL_SMS, timeout=10) as respons:
+        isi = respons.read()
+
+    df = muat_dataset(io.BytesIO(isi))  # ValueError jika isinya tidak valid
+
+    try:
+        tujuan.parent.mkdir(parents=True, exist_ok=True)
+        sementara = tujuan.with_suffix(".tmp")
+        sementara.write_bytes(isi)
+        sementara.replace(tujuan)
+    except OSError:
+        pass  # gagal menyimpan salinan tidak menghalangi aplikasi memakai data yang sudah diunduh
+
+    return df
+
+
 @st.cache_data(show_spinner="Memuat dataset SMS…")
 def muat_sms(sumber):
-    return muat_dataset(sumber)
+    if sumber != URL_SMS:
+        return muat_dataset(sumber)
+
+    if FILE_SMS_LOKAL.exists():
+        return muat_dataset(FILE_SMS_LOKAL)
+
+    return unduh_sms(FILE_SMS_LOKAL)
 
 
 def bobot_kata(pipeline):

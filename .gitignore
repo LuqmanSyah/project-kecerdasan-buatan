@@ -6,3 +6,6 @@ __pycache__/
 # model hasil notebook prediksi keterlambatan (dibuat ulang dengan menjalankan notebook)
 prediksi-keterlambatan-pengiriman/*.pkl
 .~lock.*#
+
+# salinan lokal dataset SMS (diunduh otomatis oleh app.py)
+klasifikasi-email-spam/data/
